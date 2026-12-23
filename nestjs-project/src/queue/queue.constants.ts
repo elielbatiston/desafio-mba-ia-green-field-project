@@ -29,7 +29,13 @@ export interface QueuePayloads {
 export const QUEUE_DEFINITIONS: ReadonlyArray<
   Omit<Queue, 'name' | 'policy' | 'partition'> & { name: QueueName }
 > = [
-  { name: QUEUES.VIDEO_PROCESSING_DLQ },
+  {
+    name: QUEUES.VIDEO_PROCESSING_DLQ,
+    // Spaced out to outlast a storage outage
+    retryLimit: 5,
+    retryDelay: 30,
+    retryBackoff: true,
+  },
   {
     name: QUEUES.VIDEO_PROCESSING,
     retryLimit: 3,

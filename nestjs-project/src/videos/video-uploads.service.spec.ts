@@ -5,6 +5,7 @@ import {
   UploadExpiredException,
   UploadNotInProgressException,
 } from '../common/exceptions/domain.exception';
+import { UploadNotFoundError } from '../storage/storage.errors';
 import { uniqueViolation } from '../test/pg-errors';
 import { makeUploadingVideo } from '../test/video-fixtures';
 import { Video, VideoProcessingStatus } from './entities/video.entity';
@@ -24,6 +25,7 @@ describe('VideoUploadsService', () => {
     listParts: jest.fn(),
     abortMultipartUpload: jest.fn(),
     discardUpload: jest.fn(),
+    getObjectSize: jest.fn(),
   };
   const service = new VideoUploadsService(
     videos as never,
@@ -97,6 +99,55 @@ describe('VideoUploadsService', () => {
       );
       expect(logError).toHaveBeenCalled();
       logError.mockRestore();
+    });
+  });
+
+  describe('listParts', () => {
+    const list = () => service.listParts('user-id', 'abcdefghijk');
+    const uploadGone = () =>
+      new UploadNotFoundError('videos/video-id/original');
+
+    beforeEach(() => {
+      videosService.findOwned.mockResolvedValue(makeUploadingVideo());
+    });
+
+    it('should return the parts of an open upload', async () => {
+      const parts = [{ partNumber: 1, etag: '"a"', size: 40 }];
+      storage.listParts.mockResolvedValue(parts);
+
+      await expect(list()).resolves.toMatchObject({
+        parts,
+        partCount: 3,
+        fileAssembled: false,
+      });
+      expect(storage.getObjectSize).not.toHaveBeenCalled();
+    });
+
+    it('should report the file as assembled when the upload is closed', async () => {
+      storage.listParts.mockRejectedValue(uploadGone());
+      storage.getObjectSize.mockResolvedValue(100);
+
+      await expect(list()).resolves.toMatchObject({
+        parts: [],
+        fileAssembled: true,
+      });
+    });
+
+    it.each([
+      ['is missing', null],
+      ['has another size', 99],
+    ])('should reject a closed upload whose file %s', async (_case, size) => {
+      storage.listParts.mockRejectedValue(uploadGone());
+      storage.getObjectSize.mockResolvedValue(size);
+
+      await expect(list()).rejects.toThrow(UploadNotInProgressException);
+    });
+
+    it('should not hide other storage failures', async () => {
+      storage.listParts.mockRejectedValue(new Error('storage down'));
+
+      await expect(list()).rejects.toThrow('storage down');
+      expect(storage.getObjectSize).not.toHaveBeenCalled();
     });
   });
 

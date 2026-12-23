@@ -143,7 +143,34 @@ describe('VideoProcessingService (integration)', () => {
     expect(await reload(video)).toEqual(first);
   }, 30000);
 
-  it('should mark an exhausted video as failed and keep the original', async () => {
+  const storeThumbnail = async (video: Video) => {
+    const key = thumbnailKeyFor(video.id);
+    await storage.putObject(key, Buffer.from('jpeg'), 'image/jpeg');
+    return key;
+  };
+
+  it('should remove the thumbnail of an exhausted video', async () => {
+    const video = await store(mp4);
+    const thumbnailKey = await storeThumbnail(video);
+
+    await service.markAsFailed(video.id);
+
+    expect(await storage.getObjectSize(thumbnailKey)).toBeNull();
+    expect(await storage.getObjectSize(video.storage_key)).toBe(mp4.length);
+  });
+
+  it('should keep the thumbnail of a ready video', async () => {
+    const video = await store(mp4, {
+      processing_status: VideoProcessingStatus.READY,
+    });
+    const thumbnailKey = await storeThumbnail(video);
+
+    await service.markAsFailed(video.id);
+
+    expect(await storage.getObjectSize(thumbnailKey)).toBe(4);
+  });
+
+  it('should mark an exhausted video without thumbnail as failed', async () => {
     const video = await store(mp4);
 
     await service.markAsFailed(video.id);

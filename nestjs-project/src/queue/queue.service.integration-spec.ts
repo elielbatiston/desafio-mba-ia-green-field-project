@@ -62,6 +62,14 @@ describe('QueueService (integration)', () => {
     });
   });
 
+  it('should retry the dead letter queue with backoff', async () => {
+    expect(await boss.getQueue(QUEUES.VIDEO_PROCESSING_DLQ)).toMatchObject({
+      retryLimit: 5,
+      retryDelay: 30,
+      retryBackoff: true,
+    });
+  });
+
   it('should let only the worker rewrite an existing queue', async () => {
     await boss.updateQueue(QUEUES.VIDEO_PROCESSING, { retryLimit: 9 });
 

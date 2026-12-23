@@ -624,7 +624,7 @@
         ]
       },
       "get": {
-        "description": "Returns what the storage already holds, to resume an upload.",
+        "description": "Returns what the storage already holds, to resume an upload. When the file is already assembled, the list is empty and `file_assembled` is true.",
         "operationId": "VideoUploadsController_listParts",
         "parameters": [
           {
@@ -795,7 +795,7 @@
             }
           },
           "422": {
-            "description": "Parts are missing or do not match what was sent",
+            "description": "Parts are missing, do not match what was sent or, except for the last one, do not have `part_size_bytes`",
             "content": {
               "application/json": {
                 "schema": {
@@ -1294,13 +1294,19 @@
           "upload_expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "file_assembled": {
+            "type": "boolean",
+            "description": "The file is already assembled in the storage: there is no part left to send, only the completion to repeat.",
+            "example": false
           }
         },
         "required": [
           "parts",
           "part_size_bytes",
           "part_count",
-          "upload_expires_at"
+          "upload_expires_at",
+          "file_assembled"
         ]
       },
       "CompleteUploadDto": {

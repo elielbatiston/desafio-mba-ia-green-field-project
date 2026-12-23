@@ -46,23 +46,33 @@ export interface UploadProgress {
   partSizeBytes: number;
   partCount: number;
   uploadExpiresAt: Date;
+  /** Nothing left to send, only the completion is pending. */
+  fileAssembled: boolean;
 }
 
 function countParts(sizeBytes: number, partSizeBytes: number): number {
   return Math.ceil(sizeBytes / partSizeBytes);
 }
 
-/** The client must name exactly what is stored, and it must add up to the file. */
+/**
+ * The client must name exactly what is stored, and it must add up to the file.
+ * Every part but the last must have the size agreed when the upload started,
+ * even if the storage would take another. That covers the small ones it refuses.
+ */
 function matchesStoredParts(
   informed: CompletedPart[],
   stored: UploadedPart[],
-  sizeBytes: number,
+  { size_bytes, part_size_bytes }: Video,
 ): boolean {
   const etags = new Map(informed.map((p) => [p.partNumber, p.etag]));
+  const lastPartNumber = Math.max(...stored.map((p) => p.partNumber));
   return (
     informed.length === stored.length &&
     stored.every((p) => etags.get(p.partNumber) === p.etag) &&
-    stored.reduce((total, p) => total + p.size, 0) === sizeBytes
+    stored.every(
+      (p) => p.partNumber === lastPartNumber || p.size === part_size_bytes,
+    ) &&
+    stored.reduce((total, p) => total + p.size, 0) === size_bytes
   );
 }
 
@@ -139,12 +149,12 @@ export class VideoUploadsService {
 
   async listParts(userId: string, publicId: string): Promise<UploadProgress> {
     const video = await this.findOpenUpload(userId, publicId);
-    const parts = await this.storage.listParts(
-      video.storage_key,
-      video.upload_id,
+    const parts = await this.ifUploadOpen(video, () =>
+      this.storage.listParts(video.storage_key, video.upload_id),
     );
     return {
-      parts,
+      parts: parts ?? [],
+      fileAssembled: parts === null,
       partSizeBytes: video.part_size_bytes,
       partCount: countParts(video.size_bytes, video.part_size_bytes),
       uploadExpiresAt: video.upload_expires_at,
@@ -200,26 +210,37 @@ export class VideoUploadsService {
     await this.storage.discardUpload(video.storage_key, video.upload_id);
   }
 
-  /**
-   * The storage does not take part in the database transaction, so the upload
-   * may already be closed by an earlier attempt that failed to commit. The
-   * assembled object is then enough to proceed.
-   */
   private async assembleObject(
-    { storage_key, upload_id, size_bytes }: UploadingVideo,
+    video: UploadingVideo,
     parts: CompletedPart[],
   ): Promise<void> {
-    try {
+    const { storage_key, upload_id } = video;
+    await this.ifUploadOpen(video, async () => {
       const stored = await this.storage.listParts(storage_key, upload_id);
-      if (!matchesStoredParts(parts, stored, size_bytes)) {
+      if (!matchesStoredParts(parts, stored, video)) {
         throw new InvalidUploadPartsException();
       }
       await this.storage.completeMultipartUpload(storage_key, upload_id, parts);
+    });
+  }
+
+  /**
+   * The storage does not take part in the database transaction, so the upload
+   * may already be closed by an earlier attempt that failed to commit. The
+   * assembled object is then enough to proceed, and the result is `null`.
+   */
+  private async ifUploadOpen<T>(
+    { storage_key, size_bytes }: UploadingVideo,
+    operation: () => Promise<T>,
+  ): Promise<T | null> {
+    try {
+      return await operation();
     } catch (error) {
       if (!(error instanceof UploadNotFoundError)) throw error;
       if ((await this.storage.getObjectSize(storage_key)) !== size_bytes) {
         throw new UploadNotInProgressException();
       }
+      return null;
     }
   }
 
