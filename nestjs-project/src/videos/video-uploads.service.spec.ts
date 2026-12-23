@@ -6,22 +6,9 @@ import {
   UploadNotInProgressException,
 } from '../common/exceptions/domain.exception';
 import { uniqueViolation } from '../test/pg-errors';
+import { makeUploadingVideo } from '../test/video-fixtures';
 import { Video, VideoProcessingStatus } from './entities/video.entity';
 import { VideoUploadsService } from './video-uploads.service';
-
-function makeVideo(overrides: Partial<Video> = {}): Video {
-  return Object.assign(new Video(), {
-    id: 'video-id',
-    public_id: 'abcdefghijk',
-    processing_status: VideoProcessingStatus.UPLOADING,
-    size_bytes: 100,
-    part_size_bytes: 40,
-    storage_key: 'videos/video-id/original',
-    upload_id: 'upload-id',
-    upload_expires_at: new Date(Date.now() + 60_000),
-    ...overrides,
-  });
-}
 
 describe('VideoUploadsService', () => {
   const videos = {
@@ -43,6 +30,7 @@ describe('VideoUploadsService', () => {
     videosService as never,
     channelsService as never,
     storage as never,
+    {} as never,
   );
   const input = {
     filename: 'movie.mp4',
@@ -123,7 +111,9 @@ describe('VideoUploadsService', () => {
       '%s should reject a video that is not uploading',
       async (operation) => {
         videosService.findOwned.mockResolvedValue(
-          makeVideo({ processing_status: VideoProcessingStatus.PROCESSING }),
+          makeUploadingVideo({
+            processing_status: VideoProcessingStatus.PROCESSING,
+          }),
         );
 
         await expect(operations[operation]()).rejects.toThrow(
@@ -137,7 +127,7 @@ describe('VideoUploadsService', () => {
       '%s should reject an expired upload',
       async (operation) => {
         videosService.findOwned.mockResolvedValue(
-          makeVideo({ upload_expires_at: new Date(Date.now() - 1) }),
+          makeUploadingVideo({ upload_expires_at: new Date(Date.now() - 1) }),
         );
 
         await expect(operations[operation]()).rejects.toThrow(
@@ -148,7 +138,7 @@ describe('VideoUploadsService', () => {
 
     it('cancel should work after the deadline', async () => {
       videosService.findOwned.mockResolvedValue(
-        makeVideo({ upload_expires_at: new Date(Date.now() - 1) }),
+        makeUploadingVideo({ upload_expires_at: new Date(Date.now() - 1) }),
       );
 
       await operations.cancel();
@@ -160,7 +150,7 @@ describe('VideoUploadsService', () => {
     });
 
     it('signParts should reject a part number above the part count', async () => {
-      videosService.findOwned.mockResolvedValue(makeVideo());
+      videosService.findOwned.mockResolvedValue(makeUploadingVideo());
 
       await expect(
         service.signParts('user-id', 'abcdefghijk', [1, 4]),
@@ -169,7 +159,7 @@ describe('VideoUploadsService', () => {
     });
 
     it('cancel should not abort when the status changed meanwhile', async () => {
-      videosService.findOwned.mockResolvedValue(makeVideo());
+      videosService.findOwned.mockResolvedValue(makeUploadingVideo());
       videos.delete.mockResolvedValue({ affected: 0 });
 
       await expect(operations.cancel()).rejects.toThrow(

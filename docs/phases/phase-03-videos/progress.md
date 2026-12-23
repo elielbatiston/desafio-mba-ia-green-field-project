@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 6/14 completed
+**SIs:** 7/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -34,9 +34,9 @@
 - **Observations:** além do plano: `ChannelsService.findByUserId`; o cancelamento usa `StorageService.discardUpload`, que apaga o objeto quando o multipart já não existe (reusar na SI-03.12). `listParts` ainda devolve erro 500 se o multipart sumiu com o vídeo em `uploading` (falha parcial da conclusão, SI-03.7).
 
 ### SI-03.7 — Implementar Conclusão do Upload com Enfileiramento
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 19/19 passing nos 2 specs da SI; suíte completa 231/231; E2E 52/52
+- **Observations:** além do plano: `QueueModule.register('producer')` no `AppModule`; se o multipart sumiu e o objeto não tem o tamanho esperado, a conclusão responde `UPLOAD_NOT_IN_PROGRESS`. `listParts` continua devolvendo 500 quando o multipart já foi fechado com o vídeo em `uploading`. Não tratado: partes não finais menores que 5 MiB cuja soma bate com o arquivo passam na comparação e o erro do storage sairia como 500 (não verificado no SeaweedFS).
 
 ### SI-03.8 — Expor Endpoints de Upload
 - **Status:** pending
