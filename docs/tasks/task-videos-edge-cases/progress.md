@@ -1,7 +1,7 @@
 # task-videos-edge-cases — Progress
 
 **Status:** in_progress
-**SIs:** 2/5 completed
+**SIs:** 3/5 completed
 
 ### SI-1 — Exigir o tamanho combinado de cada parte na conclusão
 - **Status:** completed
@@ -18,9 +18,10 @@
   - Além dos casos do plano, o teste de integração cobre o upload abortado no storage sem arquivo montado (`UPLOAD_NOT_IN_PROGRESS`).
 
 ### SI-3 — Atualizar o contrato dos endpoints de upload
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 15 e2e passing (5 novos em `video-uploads-edge-cases.e2e-spec.ts`), 74 em `src/videos`
+- **Observations:**
+  - Fora do escopo: o bootstrap dos e2e (pipes e filtros globais de `main.ts`) e a função `authenticate` estão copiados entre os specs; vale extrair helpers numa tarefa própria.
 
 ### SI-4 — Baixar o vídeo com o tipo detectado no processamento
 - **Status:** pending
