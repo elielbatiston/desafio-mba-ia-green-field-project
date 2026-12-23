@@ -1,0 +1,9 @@
+export const STORAGE_INTERNAL_CLIENT = Symbol('STORAGE_INTERNAL_CLIENT');
+export const STORAGE_PUBLIC_CLIENT = Symbol('STORAGE_PUBLIC_CLIENT');
+
+export const SIGNED_URL_TTL_SECONDS = {
+  UPLOAD_PART: 60 * 60,
+  PLAYBACK: 6 * 60 * 60,
+  DOWNLOAD: 60 * 60,
+  THUMBNAIL: 60 * 60,
+} as const;
