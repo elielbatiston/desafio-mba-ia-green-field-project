@@ -1,14 +1,10 @@
-import { ConfigModule, type ConfigType } from '@nestjs/config';
-import { Test, TestingModule } from '@nestjs/testing';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import databaseConfig from '../config/database.config';
+import type { ConfigType } from '@nestjs/config';
+import type { TestingModule } from '@nestjs/testing';
 import storageConfig from '../config/storage.config';
-import { QUEUE_SCHEMA } from '../queue/queue.constants';
-import { QueueModule } from '../queue/queue.module';
 import { createS3Client } from '../storage/create-s3-client';
 import { setupStorage } from '../storage/setup-storage';
 import { VideosModule } from '../videos/videos.module';
-import { ALL_ENTITIES, createTestDataSource } from './create-test-data-source';
+import { createFeatureTestingModule } from './create-feature-testing-module';
 
 type StorageConfig = ConfigType<typeof storageConfig>;
 
@@ -31,20 +27,10 @@ export function createVideosTestingModule(
   queueSchema: string,
   storage: StorageConfig = storageConfig(),
 ): Promise<TestingModule> {
-  return Test.createTestingModule({
-    imports: [
-      ConfigModule.forRoot({
-        isGlobal: true,
-        load: [databaseConfig, storageConfig],
-      }),
-      TypeOrmModule.forRoot(createTestDataSource(ALL_ENTITIES).options),
-      QueueModule.register('producer'),
-      VideosModule,
-    ],
-  })
-    .overrideProvider(storageConfig.KEY)
-    .useValue(storage)
-    .overrideProvider(QUEUE_SCHEMA)
-    .useValue(queueSchema)
-    .compile();
+  return createFeatureTestingModule({
+    feature: VideosModule,
+    role: 'producer',
+    queueSchema,
+    storage,
+  });
 }

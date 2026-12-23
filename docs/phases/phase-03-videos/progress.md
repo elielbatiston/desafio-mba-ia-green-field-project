@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 10/14 completed
+**SIs:** 11/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -64,9 +64,13 @@
   - O `-protocol_whitelist` inclui `https` e `tls` além de `http`, para um storage com TLS.
 
 ### SI-03.11 — Processar Vídeos no Worker
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 19/19 passing nos 4 arquivos da SI; suíte completa 287/287; E2E 62/62
+- **Observations:**
+  - A recusa por formato grava `failed` e remove o original dentro da mesma transação: se a remoção falhar, o vídeo continua em `processing` e o job é repetido.
+  - Cada parada do worker que estoura os 30s de espera consome uma das 4 tentativas do job.
+  - Se o worker morrer sem encerrar (queda, OOM), o job só volta depois que o heartbeat vencer; esse caminho é do pg-boss e não tem teste aqui.
+  - Arquivos gerados para um vídeo que acabe em `failed` com `PROCESSING_ERROR` depois de a thumbnail ter sido gravada ficam no storage.
 
 ### SI-03.12 — Remover Uploads Expirados
 - **Status:** pending
