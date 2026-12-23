@@ -187,6 +187,19 @@ export class StorageService {
       });
   }
 
+  /**
+   * Removes whatever an upload has stored: the parts while it is open, or the
+   * assembled object when it has already been closed.
+   */
+  async discardUpload(key: string, uploadId: string): Promise<void> {
+    try {
+      await this.abortMultipartUpload(key, uploadId);
+    } catch (error) {
+      if (!(error instanceof UploadNotFoundError)) throw error;
+      await this.deleteObject(key);
+    }
+  }
+
   async putObject(
     key: string,
     body: Buffer,

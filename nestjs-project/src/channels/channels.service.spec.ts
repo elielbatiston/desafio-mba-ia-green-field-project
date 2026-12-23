@@ -1,4 +1,4 @@
-import { QueryFailedError } from 'typeorm';
+import { uniqueViolation } from '../test/pg-errors';
 import { ChannelsService } from './channels.service';
 import { Channel } from './entities/channel.entity';
 
@@ -21,13 +21,6 @@ function makeChannel(nickname: string): Channel {
   c.created_at = new Date();
   c.updated_at = new Date();
   return c;
-}
-
-function makeUniqueError(): QueryFailedError {
-  const err = new QueryFailedError('INSERT', [], new Error()) as any;
-  err.code = '23505';
-  err.detail = 'Key (nickname)=(abc) already exists.';
-  return err;
 }
 
 function makeDataSource(manager: any): any {
@@ -86,7 +79,7 @@ describe('ChannelsService', () => {
         create: jest.fn().mockReturnValue(resolved),
         save: jest
           .fn()
-          .mockRejectedValueOnce(makeUniqueError())
+          .mockRejectedValueOnce(uniqueViolation('nickname'))
           .mockResolvedValueOnce(resolved),
       });
       const service = new ChannelsService(makeDataSource(manager));
