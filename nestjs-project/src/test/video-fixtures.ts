@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, DeepPartial } from 'typeorm';
 import { Channel } from '../channels/entities/channel.entity';
 import { User } from '../users/entities/user.entity';
-import { Video } from '../videos/entities/video.entity';
+import { Video, VideoProcessingStatus } from '../videos/entities/video.entity';
 
 /** A user with their channel, which is what owns videos. */
 export async function createOwner(
@@ -36,4 +36,19 @@ export function videoFields(
     upload_expires_at: new Date(Date.now() + 86_400_000),
     ...overrides,
   };
+}
+
+/** An in-memory video with an upload open, for tests without a database. */
+export function makeUploadingVideo(overrides: Partial<Video> = {}): Video {
+  return Object.assign(new Video(), {
+    id: 'video-id',
+    public_id: 'abcdefghijk',
+    processing_status: VideoProcessingStatus.UPLOADING,
+    size_bytes: 100,
+    part_size_bytes: 40,
+    storage_key: 'videos/video-id/original',
+    upload_id: 'upload-id',
+    upload_expires_at: new Date(Date.now() + 60_000),
+    ...overrides,
+  });
 }

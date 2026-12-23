@@ -9,7 +9,11 @@ import {
   UploadExpiredException,
   UploadNotInProgressException,
 } from '../common/exceptions/domain.exception';
+import { QUEUES } from '../queue/queue.constants';
+import { QueueService } from '../queue/queue.service';
+import { UploadNotFoundError } from '../storage/storage.errors';
 import {
+  type CompletedPart,
   type SignedPartUrls,
   StorageService,
   type UploadedPart,
@@ -48,6 +52,20 @@ function countParts(sizeBytes: number, partSizeBytes: number): number {
   return Math.ceil(sizeBytes / partSizeBytes);
 }
 
+/** The client must name exactly what is stored, and it must add up to the file. */
+function matchesStoredParts(
+  informed: CompletedPart[],
+  stored: UploadedPart[],
+  sizeBytes: number,
+): boolean {
+  const etags = new Map(informed.map((p) => [p.partNumber, p.etag]));
+  return (
+    informed.length === stored.length &&
+    stored.every((p) => etags.get(p.partNumber) === p.etag) &&
+    stored.reduce((total, p) => total + p.size, 0) === sizeBytes
+  );
+}
+
 @Injectable()
 export class VideoUploadsService {
   private readonly logger = new Logger(VideoUploadsService.name);
@@ -57,6 +75,7 @@ export class VideoUploadsService {
     private readonly videosService: VideosService,
     private readonly channelsService: ChannelsService,
     private readonly storage: StorageService,
+    private readonly queue: QueueService,
   ) {}
 
   async initiate(
@@ -132,6 +151,42 @@ export class VideoUploadsService {
     };
   }
 
+  /**
+   * Closes the file in the storage and hands the video over to processing. The
+   * status change and the job are committed together.
+   */
+  async complete(
+    userId: string,
+    publicId: string,
+    parts: CompletedPart[],
+  ): Promise<Video> {
+    const video = await this.findOpenUpload(userId, publicId);
+    await this.assembleObject(video, parts);
+
+    const handedOver = {
+      processing_status: VideoProcessingStatus.PROCESSING,
+      upload_id: null,
+    };
+
+    await this.videos.manager.transaction(async (manager) => {
+      // Conditional, so that only one of two concurrent completions publishes
+      const { affected } = await manager.update(
+        Video,
+        { id: video.id, processing_status: VideoProcessingStatus.UPLOADING },
+        handedOver,
+      );
+      if (!affected) throw new UploadNotInProgressException();
+
+      await this.queue.enqueue(
+        QUEUES.VIDEO_PROCESSING,
+        { video_id: video.id },
+        manager,
+      );
+    });
+
+    return Object.assign(video, handedOver);
+  }
+
   async cancel(userId: string, publicId: string): Promise<void> {
     const video = await this.findUploading(userId, publicId);
 
@@ -143,6 +198,29 @@ export class VideoUploadsService {
     if (!affected) throw new UploadNotInProgressException();
 
     await this.storage.discardUpload(video.storage_key, video.upload_id);
+  }
+
+  /**
+   * The storage does not take part in the database transaction, so the upload
+   * may already be closed by an earlier attempt that failed to commit. The
+   * assembled object is then enough to proceed.
+   */
+  private async assembleObject(
+    { storage_key, upload_id, size_bytes }: UploadingVideo,
+    parts: CompletedPart[],
+  ): Promise<void> {
+    try {
+      const stored = await this.storage.listParts(storage_key, upload_id);
+      if (!matchesStoredParts(parts, stored, size_bytes)) {
+        throw new InvalidUploadPartsException();
+      }
+      await this.storage.completeMultipartUpload(storage_key, upload_id, parts);
+    } catch (error) {
+      if (!(error instanceof UploadNotFoundError)) throw error;
+      if ((await this.storage.getObjectSize(storage_key)) !== size_bytes) {
+        throw new UploadNotInProgressException();
+      }
+    }
   }
 
   private async insertDraft(draft: Partial<Video>): Promise<Video> {
