@@ -1,3 +1,4 @@
+import * as Joi from 'joi';
 import { envValidationSchema } from './env.validation';
 
 const requiredEnv = {
@@ -6,9 +7,13 @@ const requiredEnv = {
   DB_NAME: 'db',
   JWT_SECRET: 'secret',
   JWT_REFRESH_SECRET: 'refresh-secret',
+  STORAGE_ACCESS_KEY_ID: 'storage-key',
+  STORAGE_SECRET_ACCESS_KEY: 'storage-secret',
 };
 
-const validate = (env: Record<string, string>) =>
+const validate = (
+  env: Record<string, string | undefined>,
+): { error?: Joi.ValidationError; value: Record<string, unknown> } =>
   envValidationSchema.validate(
     { ...requiredEnv, ...env },
     { allowUnknown: true, abortEarly: false },
@@ -35,5 +40,27 @@ describe('envValidationSchema — SWAGGER_ENABLED', () => {
     const { value, error } = validate({});
     expect(error).toBeUndefined();
     expect(value.SWAGGER_ENABLED).toBe('false');
+  });
+});
+
+describe('envValidationSchema — storage', () => {
+  it.each(['STORAGE_ACCESS_KEY_ID', 'STORAGE_SECRET_ACCESS_KEY'])(
+    'should reject a missing %s, naming the variable',
+    (key) => {
+      const { error } = validate({ [key]: undefined });
+      expect(error!.message).toContain(key);
+    },
+  );
+
+  it('should apply the storage defaults', () => {
+    const { value, error } = validate({});
+    expect(error).toBeUndefined();
+    expect(value).toMatchObject({
+      STORAGE_ENDPOINT: 'http://storage:8333',
+      STORAGE_PUBLIC_ENDPOINT: 'http://localhost:8333',
+      STORAGE_REGION: 'us-east-1',
+      STORAGE_BUCKET: 'streamtube-videos',
+      STORAGE_CORS_ALLOWED_ORIGINS: 'http://localhost:3001',
+    });
   });
 });
