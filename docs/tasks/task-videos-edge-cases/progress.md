@@ -1,7 +1,7 @@
 # task-videos-edge-cases — Progress
 
 **Status:** in_progress
-**SIs:** 3/5 completed
+**SIs:** 4/5 completed
 
 ### SI-1 — Exigir o tamanho combinado de cada parte na conclusão
 - **Status:** completed
@@ -24,8 +24,8 @@
   - Fora do escopo: o bootstrap dos e2e (pipes e filtros globais de `main.ts`) e a função `authenticate` estão copiados entre os specs; vale extrair helpers numa tarefa própria.
 
 ### SI-4 — Baixar o vídeo com o tipo detectado no processamento
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 19 passing (unit + integration do `VideosService`)
 - **Observations:** none
 
 ### SI-5 — Remover a thumbnail quando o processamento falha de vez

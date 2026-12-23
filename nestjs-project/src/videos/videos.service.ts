@@ -47,6 +47,8 @@ export class VideosService {
     return this.storage.signGetUrl(video.storage_key, {
       expiresInSeconds: SIGNED_URL_TTL_SECONDS.DOWNLOAD,
       audience: 'public',
+      // Without it the storage answers with the type declared on upload
+      contentType: video.content_type,
       downloadFilename: video.original_filename,
     });
   }

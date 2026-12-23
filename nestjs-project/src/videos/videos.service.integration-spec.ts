@@ -134,12 +134,13 @@ describe('VideosService (integration)', () => {
       expect(await response.text()).toBe(body.subarray(500, 600).toString());
     });
 
-    it('should download the file under its original name', async () => {
+    it('should download the file under its original name with the detected type', async () => {
       const { publicId, userId } = await createReadyVideo();
 
       const { url } = await service.getDownloadUrl(publicId, userId);
       const response = await fetch(url);
 
+      expect(response.headers.get('content-type')).toBe('video/webm');
       const disposition = response.headers.get('content-disposition')!;
       expect(disposition).toContain('attachment');
       expect(disposition).toContain(
