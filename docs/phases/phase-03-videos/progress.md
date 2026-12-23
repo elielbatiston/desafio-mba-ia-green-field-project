@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 13/14 completed
+**SIs:** 14/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -85,6 +85,6 @@
 - **Observations:** none
 
 ### SI-03.14 — Expor Endpoints de Consulta, Reprodução e Download
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 8/8 passing em `test/videos.e2e-spec.ts`; suíte completa 310/310; E2E 70/70
 - **Observations:** none
