@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 1/14 completed
+**SIs:** 2/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -9,9 +9,9 @@
 - **Observations:** require(esm) no Jest exigiu jest 30.5.2 e `--experimental-vm-modules` nos scripts `test*`; `npx jest` sem a flag não carrega o pg-boss. Pré-existentes, fora do escopo: `migrations.integration-spec.ts` falha quando sobra o tipo `verification_tokens_type_enum` no banco (o spec remove tabelas, não tipos; SI-03.5 edita esse arquivo); `npm test` não encerra após o fim das suítes (handle aberto).
 
 ### SI-03.2 — Configurar Storage, Container do Worker e Variáveis de Ambiente
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 10/10 passing (env.validation.integration-spec.ts, storage.config.spec.ts); E2E 52/52
+- **Observations:** `docker compose` agora exige `STORAGE_ACCESS_KEY_ID` e `STORAGE_SECRET_ACCESS_KEY` no `.env`. Pré-existente: `MAIL_FROM` no `.env.example` sem aspas simples quebra o `docker compose` de quem copiar o arquivo.
 
 ### SI-03.3 — Criar StorageModule
 - **Status:** pending

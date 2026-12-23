@@ -1,5 +1,6 @@
 services:
   nestjs-api:
+    image: streamtube-nestjs-dev
     build: 
       context: .
       dockerfile: Dockerfile.dev
@@ -12,6 +13,32 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+
+  video-worker:
+    image: streamtube-nestjs-dev
+    pull_policy: never
+    volumes:
+      - .:/home/node/app
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    ports:
+      - "8333:8333"
+    environment:
+      - AWS_ACCESS_KEY_ID=${STORAGE_ACCESS_KEY_ID:?set it in .env}
+      - AWS_SECRET_ACCESS_KEY=${STORAGE_SECRET_ACCESS_KEY:?set it in .env}
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   db:
     image: postgres:17
@@ -33,4 +60,5 @@ services:
       - "1025:1025"
       - "8025:8025"
 
-
+volumes:
+  storage-data:
