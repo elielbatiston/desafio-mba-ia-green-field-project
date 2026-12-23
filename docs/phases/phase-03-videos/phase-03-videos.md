@@ -273,6 +273,7 @@ Os cenários E2E das rotas ficam na spec externa indicada em `Test Specs`. Os te
 - Qualquer rota com `{publicId}` de outro usuário retorna a mesma resposta `404` de um vídeo inexistente
 - Qualquer rota sem token retorna `401`
 - Um usuário que passa do limite de uma rota recebe `429`, enquanto outro usuário no mesmo IP continua atendido
+- `POST /videos/{publicId}/upload/complete` com `parts: []` retorna `400` com `error: "VALIDATION_ERROR"`
 
 ---
 

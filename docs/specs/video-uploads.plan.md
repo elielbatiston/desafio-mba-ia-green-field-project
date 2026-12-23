@@ -90,6 +90,17 @@ Handshake de upload de vídeos: cria o rascunho, assina e lista as partes, concl
     - expect: status `202` com o mesmo `public_id` e `processing_status: "processing"`
     - expect: no banco, `processing_status` não é mais `uploading` e `upload_id` é nulo
 
+#### 3.2. rejects-empty-parts-list
+
+**Covers AC:** #9
+**Source:** auto
+**Last sync:** 2026-12-23T13:02:04Z
+
+**Steps:**
+  1. POST /videos/{publicId}/upload/complete com `{ parts: [] }`
+    - expect: status `400` com `error: "VALIDATION_ERROR"`
+    - expect: no banco, o vídeo continua em `uploading` e `upload_id` continua preenchido
+
 ### 4. Cancelamento do Upload
 
 **Setup:** o mesmo do grupo 1, mais um upload iniciado por `POST /videos`
