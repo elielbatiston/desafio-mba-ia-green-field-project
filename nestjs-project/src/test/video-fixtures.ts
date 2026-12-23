@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource, DeepPartial } from 'typeorm';
 import { Channel } from '../channels/entities/channel.entity';
+import type { StorageService } from '../storage/storage.service';
 import { User } from '../users/entities/user.entity';
 import { Video, VideoProcessingStatus } from '../videos/entities/video.entity';
 
@@ -36,6 +37,23 @@ export function videoFields(
     upload_expires_at: new Date(Date.now() + 86_400_000),
     ...overrides,
   };
+}
+
+/** A video as the completion of an upload leaves it: file and row. */
+export async function saveUploadedVideo(
+  dataSource: DataSource,
+  storage: StorageService,
+  channelId: string,
+  body: Buffer,
+  overrides: DeepPartial<Video> = {},
+): Promise<Video> {
+  const fields = videoFields(channelId, {
+    processing_status: VideoProcessingStatus.PROCESSING,
+    size_bytes: body.length,
+    ...overrides,
+  });
+  await storage.putObject(fields.storage_key, body, 'video/mp4');
+  return dataSource.getRepository(Video).save(fields);
 }
 
 /** An in-memory video with an upload open, for tests without a database. */

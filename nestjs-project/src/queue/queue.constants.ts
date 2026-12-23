@@ -9,6 +9,9 @@ export const QUEUES = {
   VIDEO_UPLOAD_CLEANUP: 'video-upload-cleanup',
 } as const;
 
+/** The longest one processing attempt may run. */
+export const VIDEO_PROCESSING_EXPIRE_SECONDS = 30 * 60;
+
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
 interface VideoJob {
@@ -32,7 +35,7 @@ export const QUEUE_DEFINITIONS: ReadonlyArray<
     retryLimit: 3,
     retryDelay: 30,
     retryBackoff: true,
-    expireInSeconds: 1800,
+    expireInSeconds: VIDEO_PROCESSING_EXPIRE_SECONDS,
     heartbeatSeconds: 60,
     deadLetter: QUEUES.VIDEO_PROCESSING_DLQ,
   },
