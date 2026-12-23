@@ -1,20 +1,121 @@
-import { readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { exportSpec } from './openapi-export';
+import { promisify } from 'node:util';
+
+interface Schema {
+  $ref?: string;
+  type?: string;
+  properties?: Record<string, Schema>;
+  items?: Schema;
+  allOf?: Schema[];
+}
+
+interface Operation {
+  parameters?: Record<string, unknown>[];
+  requestBody?: { content: Record<string, { schema: Schema }> };
+}
 
 describe('exportSpec (integration)', () => {
   let outputPath: string;
   let document: Record<string, unknown>;
 
+  const operations = () =>
+    Object.entries(
+      document.paths as Record<string, Record<string, Operation>>,
+    ).flatMap(([path, methods]) =>
+      Object.entries(methods).map(([method, operation]) => ({
+        route: `${method.toUpperCase()} ${path}`,
+        operation,
+      })),
+    );
+
+  const componentSchemas = () =>
+    (document.components as { schemas: Record<string, Schema> }).schemas;
+
+  const resolve = (schema: Schema): Schema =>
+    schema.$ref
+      ? componentSchemas()[schema.$ref.replace('#/components/schemas/', '')]
+      : schema;
+
+  // Lists every object schema reachable from `schema` that has no properties.
+  const emptyObjects = (schema: Schema, location: string): string[] => {
+    const target = resolve(schema);
+    if (target.allOf) {
+      return target.allOf.flatMap((part) => emptyObjects(part, location));
+    }
+    if (target.items) return emptyObjects(target.items, `${location}[]`);
+    if (!target.properties && target.type && target.type !== 'object') {
+      return [];
+    }
+    const entries = Object.entries(target.properties ?? {});
+    if (entries.length === 0) return [location];
+    return entries.flatMap(([name, property]) =>
+      emptyObjects(property, `${location}.${name}`),
+    );
+  };
+
+  // The CLI plugin does not run inside Jest, so the script runs on its own.
   beforeAll(async () => {
     outputPath = join(tmpdir(), `openapi-test-${Date.now()}.json`);
-    await exportSpec(outputPath);
+    await promisify(execFile)(
+      'npm',
+      ['run', 'openapi:export', '--', outputPath],
+      { cwd: join(__dirname, '..') },
+    );
     document = JSON.parse(readFileSync(outputPath, 'utf-8')) as Record<
       string,
       unknown
     >;
-  }, 30_000);
+  }, 60_000);
+
+  afterAll(() => rmSync(outputPath, { force: true }));
+
+  it('describes the properties of every request body, nested ones included', () => {
+    const bodies = operations().flatMap(({ route, operation }) =>
+      Object.values(operation.requestBody?.content ?? {}).map(({ schema }) => ({
+        route,
+        schema,
+      })),
+    );
+
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(
+      bodies.flatMap(({ route, schema }) => emptyObjects(schema, route)),
+    ).toEqual([]);
+  });
+
+  it('requires the token query parameter on GET /auth/confirm-email', () => {
+    const confirmEmail = operations().find(
+      ({ route }) => route === 'GET /auth/confirm-email',
+    );
+
+    expect(confirmEmail?.operation.parameters).toContainEqual(
+      expect.objectContaining({ name: 'token', in: 'query', required: true }),
+    );
+  });
+
+  it('declares the RegisterDto limits', () => {
+    expect(componentSchemas()['RegisterDto']).toMatchObject({
+      required: ['email', 'password'],
+      properties: {
+        email: { type: 'string', format: 'email' },
+        password: { type: 'string', minLength: 8, maxLength: 128 },
+      },
+    });
+  });
+
+  it('declares the InitiateUploadDto limits', () => {
+    expect(componentSchemas()['InitiateUploadDto']).toMatchObject({
+      required: ['filename', 'content_type', 'size_bytes'],
+      properties: {
+        filename: { type: 'string', minLength: 1, maxLength: 255 },
+        content_type: { type: 'string', enum: ['video/mp4', 'video/webm'] },
+        size_bytes: { type: 'number', minimum: 1, maximum: 10737418240 },
+      },
+    });
+  });
 
   it('exports a valid OpenAPI 3.x document', () => {
     expect(document.openapi).toMatch(/^3\./);

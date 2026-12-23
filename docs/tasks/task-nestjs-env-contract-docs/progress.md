@@ -1,7 +1,7 @@
 # task-nestjs-env-contract-docs — Progress
 
 **Status:** in_progress
-**SIs:** 2/5 completed
+**SIs:** 3/5 completed
 
 ### SI-1 — Corrigir o ambiente Docker do backend
 - **Status:** completed
@@ -15,9 +15,11 @@
 - **Observations:** none
 
 ### SI-3 — Exportar o contrato com os DTOs de entrada completos
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 13 passing (`src/openapi-export.integration-spec.ts`)
+- **Observations:**
+  - Besides what `### API Contracts` lists, five input DTO properties gained a `description` taken from their code comments (`introspectComments`).
+  - `openapi-export.register.js` is outside the `npm run lint` globs (`{src,apps,libs,test}/**/*.ts`); only Prettier was run on it.
 
 ### SI-4 — Atualizar o README com a fase 03
 - **Status:** pending

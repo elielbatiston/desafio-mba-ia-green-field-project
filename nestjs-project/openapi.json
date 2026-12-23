@@ -7,7 +7,14 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -81,7 +88,16 @@
       "get": {
         "description": "Validates the confirmation token and marks the user's email as confirmed.",
         "operationId": "AuthController_confirmEmail",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Email confirmed successfully"
@@ -1137,31 +1153,118 @@
     "schemas": {
       "RegisterDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
       },
       "ResendConfirmationDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
       },
       "LoginDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
       },
       "RefreshTokenDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
       },
       "ForgotPasswordDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
+        ]
       },
       "ResetPasswordDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "new_password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "new_password"
+        ]
       },
       "InitiateUploadDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Original file name.",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "video/mp4",
+              "video/webm"
+            ]
+          },
+          "size_bytes": {
+            "type": "number",
+            "description": "File size in bytes, up to 10GB.",
+            "minimum": 1,
+            "maximum": 10737418240
+          }
+        },
+        "required": [
+          "filename",
+          "content_type",
+          "size_bytes"
+        ]
       },
       "InitiateUploadResponseDto": {
         "type": "object",
@@ -1171,21 +1274,21 @@
             "example": "dQw4w9WgXcQ"
           },
           "processing_status": {
-            "type": "string",
             "enum": [
               "uploading",
               "processing",
               "ready",
               "failed"
             ],
+            "type": "string",
             "example": "uploading"
           },
           "publication_status": {
-            "type": "string",
             "enum": [
               "draft",
               "published"
             ],
+            "type": "string",
             "example": "draft"
           },
           "part_size_bytes": {
@@ -1213,7 +1316,21 @@
       },
       "SignUploadPartsDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "part_numbers": {
+            "description": "Numbers of the parts to sign, starting at 1, without repetition.",
+            "uniqueItems": true,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 1
+            }
+          }
+        },
+        "required": [
+          "part_numbers"
+        ]
       },
       "SignedUploadPartDto": {
         "type": "object",
@@ -1309,9 +1426,37 @@
           "file_assembled"
         ]
       },
+      "CompletedPartDto": {
+        "type": "object",
+        "properties": {
+          "part_number": {
+            "type": "number",
+            "minimum": 1
+          },
+          "etag": {
+            "type": "string",
+            "description": "`ETag` header returned by the storage when the part was sent."
+          }
+        },
+        "required": [
+          "part_number",
+          "etag"
+        ]
+      },
       "CompleteUploadDto": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "parts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompletedPartDto"
+            }
+          }
+        },
+        "required": [
+          "parts"
+        ]
       },
       "CompleteUploadResponseDto": {
         "type": "object",
@@ -1321,13 +1466,13 @@
             "example": "dQw4w9WgXcQ"
           },
           "processing_status": {
-            "type": "string",
             "enum": [
               "uploading",
               "processing",
               "ready",
               "failed"
             ],
+            "type": "string",
             "example": "processing"
           }
         },
@@ -1344,30 +1489,30 @@
             "example": "dQw4w9WgXcQ"
           },
           "processing_status": {
-            "type": "string",
             "enum": [
               "uploading",
               "processing",
               "ready",
               "failed"
             ],
+            "type": "string",
             "example": "ready"
           },
           "publication_status": {
-            "type": "string",
             "enum": [
               "draft",
               "published"
             ],
+            "type": "string",
             "example": "draft"
           },
           "failure_reason": {
-            "type": "string",
+            "nullable": true,
             "enum": [
               "UNSUPPORTED_FORMAT",
               "PROCESSING_ERROR"
             ],
-            "nullable": true,
+            "type": "string",
             "example": null
           },
           "original_filename": {
