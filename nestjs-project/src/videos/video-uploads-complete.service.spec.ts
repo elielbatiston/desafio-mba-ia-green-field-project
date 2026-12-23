@@ -43,7 +43,9 @@ describe('VideoUploadsService (completion)', () => {
       (run: (m: typeof manager) => Promise<void>) => run(manager),
     );
     manager.update.mockResolvedValue({ affected: 1 });
-    videosService.findOwned.mockResolvedValue(makeUploadingVideo());
+    videosService.findOwned.mockResolvedValue(
+      makeUploadingVideo({ part_size_bytes: 60 }),
+    );
     storage.listParts.mockResolvedValue(stored);
   });
 
@@ -81,6 +83,22 @@ describe('VideoUploadsService (completion)', () => {
       'a total below the file size',
       informed,
       [stored[0], { ...stored[1], size: 39 }],
+    ],
+    [
+      'a part below the agreed size that is not the last',
+      informed,
+      [
+        { ...stored[0], size: 40 },
+        { ...stored[1], size: 60 },
+      ],
+    ],
+    [
+      'a part above the agreed size that is not the last',
+      informed,
+      [
+        { ...stored[0], size: 70 },
+        { ...stored[1], size: 30 },
+      ],
     ],
   ])('should reject %s and keep the upload open', async (_, parts, onStore) => {
     storage.listParts.mockResolvedValue(onStore);

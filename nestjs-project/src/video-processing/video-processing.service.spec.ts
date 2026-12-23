@@ -8,12 +8,16 @@ import {
 } from '../videos/entities/video.entity';
 import { MediaProbeService, UnreadableMediaError } from './media-probe.service';
 import type { ThumbnailService } from './thumbnail.service';
-import { VideoProcessingService } from './video-processing.service';
+import {
+  thumbnailKeyFor,
+  VideoProcessingService,
+} from './video-processing.service';
 
 describe('VideoProcessingService', () => {
   const videos = {
     findOneBy: jest.fn(),
     update: jest.fn(),
+    existsBy: jest.fn(),
     manager: { transaction: jest.fn() },
   };
   const manager = { update: jest.fn() };
@@ -114,5 +118,49 @@ describe('VideoProcessingService', () => {
     );
     expect(videos.manager.transaction).not.toHaveBeenCalled();
     expect(storage.deleteObject).not.toHaveBeenCalled();
+  });
+
+  describe('markAsFailed', () => {
+    const thumbnailKey = thumbnailKeyFor('video-id');
+
+    it('should remove the thumbnail of a failed video, after the status', async () => {
+      videos.existsBy.mockResolvedValue(true);
+
+      await service.markAsFailed('video-id');
+
+      expect(videos.update).toHaveBeenCalledWith(
+        { id: 'video-id', processing_status: VideoProcessingStatus.PROCESSING },
+        {
+          processing_status: VideoProcessingStatus.FAILED,
+          failure_reason: VideoFailureReason.PROCESSING_ERROR,
+        },
+      );
+      expect(storage.deleteObject).toHaveBeenCalledWith(thumbnailKey);
+      expect(videos.update.mock.invocationCallOrder[0]).toBeLessThan(
+        storage.deleteObject.mock.invocationCallOrder[0],
+      );
+    });
+
+    // `ready`, `processing` and a missing video all fail this check
+    it('should remove nothing when the video is not failed', async () => {
+      videos.existsBy.mockResolvedValue(false);
+
+      await service.markAsFailed('video-id');
+
+      expect(videos.existsBy).toHaveBeenCalledWith({
+        id: 'video-id',
+        processing_status: VideoProcessingStatus.FAILED,
+      });
+      expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('should let a removal failure through, to be tried again', async () => {
+      videos.existsBy.mockResolvedValue(true);
+      storage.deleteObject.mockRejectedValue(new Error('storage is down'));
+
+      await expect(service.markAsFailed('video-id')).rejects.toThrow(
+        'storage is down',
+      );
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { PgBoss } from 'pg-boss';
-import { DataSource } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { QUEUES } from '../queue/queue.constants';
 import { QueueService } from '../queue/queue.service';
 import { StorageService } from '../storage/storage.service';
@@ -36,10 +37,14 @@ describe('VideoProcessingConsumer (integration)', () => {
   /** A consuming worker that retries at once, instead of after 30 seconds. */
   async function startWorker(): Promise<void> {
     module = await createProcessingTestingModule(SCHEMA, BUCKET);
-    await module.get(PgBoss).updateQueue(QUEUES.VIDEO_PROCESSING, {
-      retryDelay: 0,
-      retryBackoff: false,
-    });
+    for (const queue of [
+      QUEUES.VIDEO_PROCESSING,
+      QUEUES.VIDEO_PROCESSING_DLQ,
+    ]) {
+      await module
+        .get(PgBoss)
+        .updateQueue(queue, { retryDelay: 0, retryBackoff: false });
+    }
     await module.init();
   }
 
@@ -150,6 +155,57 @@ describe('VideoProcessingConsumer (integration)', () => {
     expect(
       await module.get(StorageService).getObjectSize(video.storage_key),
     ).toBe(mp4.length);
+  }, 30000);
+
+  /** Makes every attempt fail after it has saved the thumbnail. */
+  function failToSaveReady() {
+    const videos = module.get<Repository<Video>>(getRepositoryToken(Video));
+    return jest
+      .spyOn(videos, 'update')
+      .mockImplementation((criteria, values) =>
+        values.processing_status === VideoProcessingStatus.READY
+          ? Promise.reject(new Error('database is down'))
+          : videos.manager.update(Video, criteria, values),
+      );
+  }
+
+  const thumbnailSize = ({ id }: Video) =>
+    module.get(StorageService).getObjectSize(thumbnailKeyFor(id));
+
+  it('should fail the video first, then remove the saved thumbnail on a new attempt', async () => {
+    const video = await uploadedVideo();
+    const storage = module.get(StorageService);
+    const put = jest.spyOn(storage, 'putObject');
+    let atFirstRemoval: { status: string; size: number | null } | undefined;
+    const remove = jest
+      .spyOn(storage, 'deleteObject')
+      .mockImplementationOnce(async () => {
+        const { processing_status } = await dataSource
+          .getRepository(Video)
+          .findOneByOrFail({ id: video.id });
+        atFirstRemoval = {
+          status: processing_status,
+          size: await thumbnailSize(video),
+        };
+        throw new Error('storage is down');
+      });
+    failToSaveReady();
+
+    await publish(video);
+
+    expect(await finished(video)).toMatchObject({
+      processing_status: VideoProcessingStatus.FAILED,
+      failure_reason: VideoFailureReason.PROCESSING_ERROR,
+    });
+    await until(
+      () => thumbnailSize(video),
+      (size) => size === null,
+    );
+    expect(atFirstRemoval?.status).toBe(VideoProcessingStatus.FAILED);
+    expect(atFirstRemoval?.size).toBeGreaterThan(0);
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(put).toHaveBeenCalledTimes(4);
+    expect(await storage.getObjectSize(video.storage_key)).toBe(mp4.length);
   }, 30000);
 
   it('should resume the job of a worker stopped in the middle of it', async () => {

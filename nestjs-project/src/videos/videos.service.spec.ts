@@ -90,7 +90,7 @@ describe('VideosService', () => {
     });
   });
 
-  it('should sign download for 1 hour with the original filename', async () => {
+  it('should sign download for 1 hour with the detected type and original filename', async () => {
     const video = givenVideo();
 
     await expect(
@@ -99,6 +99,7 @@ describe('VideosService', () => {
     expect(storage.signGetUrl).toHaveBeenCalledWith(video.storage_key, {
       expiresInSeconds: SIGNED_URL_TTL_SECONDS.DOWNLOAD,
       audience: 'public',
+      contentType: 'video/webm',
       downloadFilename: 'movie.webm',
     });
   });

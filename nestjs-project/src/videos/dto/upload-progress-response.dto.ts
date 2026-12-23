@@ -23,4 +23,11 @@ export class UploadProgressResponseDto {
 
   @ApiProperty({ type: String, format: 'date-time' })
   upload_expires_at: Date;
+
+  @ApiProperty({
+    description:
+      'The file is already assembled in the storage: there is no part left to send, only the completion to repeat.',
+    example: false,
+  })
+  file_assembled: boolean;
 }

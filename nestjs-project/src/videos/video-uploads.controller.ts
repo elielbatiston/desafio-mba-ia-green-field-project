@@ -111,7 +111,8 @@ export class VideoUploadsController {
   @ThrottleByUser(VIDEO_RATE_LIMITS.LIST_UPLOAD_PARTS)
   @ApiOperation({
     summary: 'List received upload parts',
-    description: 'Returns what the storage already holds, to resume an upload.',
+    description:
+      'Returns what the storage already holds, to resume an upload. When the file is already assembled, the list is empty and `file_assembled` is true.',
   })
   @ApiResponse({
     status: 200,
@@ -133,6 +134,7 @@ export class VideoUploadsController {
       part_size_bytes: progress.partSizeBytes,
       part_count: progress.partCount,
       upload_expires_at: progress.uploadExpiresAt,
+      file_assembled: progress.fileAssembled,
     };
   }
 
@@ -150,7 +152,10 @@ export class VideoUploadsController {
   })
   @ApiErrorResponse(400, INVALID_BODY)
   @ApiOpenUploadErrors()
-  @ApiErrorResponse(422, 'Parts are missing or do not match what was sent')
+  @ApiErrorResponse(
+    422,
+    'Parts are missing, do not match what was sent or, except for the last one, do not have `part_size_bytes`',
+  )
   async complete(
     @CurrentUser() user: JwtPayload,
     @Param('publicId') publicId: string,
