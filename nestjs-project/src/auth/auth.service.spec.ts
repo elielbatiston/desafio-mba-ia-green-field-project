@@ -37,20 +37,15 @@ const mockAuthConfig = {
   passwordResetTokenExpirationHours: 1,
 };
 
+function mockFn<F extends (...args: never[]) => unknown>() {
+  return jest.fn<ReturnType<F>, Parameters<F>>();
+}
+
 function makeUsersServiceMock() {
   return {
-    findByEmail: jest.fn<
-      ReturnType<UsersService['findByEmail']>,
-      Parameters<UsersService['findByEmail']>
-    >(),
-    findByEmailWithChannel: jest.fn<
-      ReturnType<UsersService['findByEmailWithChannel']>,
-      Parameters<UsersService['findByEmailWithChannel']>
-    >(),
-    createUserWithChannel: jest.fn<
-      ReturnType<UsersService['createUserWithChannel']>,
-      Parameters<UsersService['createUserWithChannel']>
-    >(),
+    findByEmail: mockFn<UsersService['findByEmail']>(),
+    findByEmailWithChannel: mockFn<UsersService['findByEmailWithChannel']>(),
+    createUserWithChannel: mockFn<UsersService['createUserWithChannel']>(),
     save: jest
       .fn<Promise<User | undefined>, Parameters<UsersService['save']>>()
       .mockResolvedValue(undefined),
@@ -59,18 +54,14 @@ function makeUsersServiceMock() {
 
 function makeMailServiceMock() {
   return {
-    sendConfirmationEmail: jest
-      .fn<
-        ReturnType<MailService['sendConfirmationEmail']>,
-        Parameters<MailService['sendConfirmationEmail']>
-      >()
-      .mockResolvedValue(undefined),
-    sendPasswordResetEmail: jest
-      .fn<
-        ReturnType<MailService['sendPasswordResetEmail']>,
-        Parameters<MailService['sendPasswordResetEmail']>
-      >()
-      .mockResolvedValue(undefined),
+    sendConfirmationEmail:
+      mockFn<MailService['sendConfirmationEmail']>().mockResolvedValue(
+        undefined,
+      ),
+    sendPasswordResetEmail:
+      mockFn<MailService['sendPasswordResetEmail']>().mockResolvedValue(
+        undefined,
+      ),
   };
 }
 
@@ -84,20 +75,16 @@ interface QueryBuilderMock {
   execute: jest.Mock<Promise<UpdateResult | undefined>, []>;
 }
 
+function chain<A extends unknown[]>() {
+  return jest.fn<QueryBuilderMock, A>().mockReturnThis();
+}
+
 function makeQueryBuilderMock(): QueryBuilderMock {
   return {
-    update: jest
-      .fn<QueryBuilderMock, Parameters<QueryBuilder['update']>>()
-      .mockReturnThis(),
-    set: jest
-      .fn<QueryBuilderMock, Parameters<QueryBuilder['set']>>()
-      .mockReturnThis(),
-    where: jest
-      .fn<QueryBuilderMock, Parameters<QueryBuilder['where']>>()
-      .mockReturnThis(),
-    andWhere: jest
-      .fn<QueryBuilderMock, Parameters<QueryBuilder['andWhere']>>()
-      .mockReturnThis(),
+    update: chain(),
+    set: chain(),
+    where: chain(),
+    andWhere: chain(),
     execute: jest
       .fn<Promise<UpdateResult | undefined>, []>()
       .mockResolvedValue(undefined),
@@ -108,10 +95,7 @@ function makeTokenRepositoryMock<T extends ObjectLiteral>() {
   return {
     create: jest.fn<T, Parameters<Repository<T>['create']>>(),
     save: jest.fn<Promise<T>, [T]>().mockResolvedValue({} as T),
-    findOne: jest.fn<
-      ReturnType<Repository<T>['findOne']>,
-      Parameters<Repository<T>['findOne']>
-    >(),
+    findOne: mockFn<Repository<T>['findOne']>(),
     createQueryBuilder: jest.fn<
       QueryBuilderMock,
       Parameters<Repository<T>['createQueryBuilder']>
@@ -129,46 +113,22 @@ function makeRefreshTokenRepositoryMock() {
   return repository;
 }
 
+type VerificationTokenRepositoryMock = ReturnType<
+  typeof makeVerificationTokenRepositoryMock
+>;
+type RefreshTokenRepositoryMock = ReturnType<
+  typeof makeRefreshTokenRepositoryMock
+>;
+
 describe('AuthService — register', () => {
   let authService: AuthService;
   let usersService: ReturnType<typeof makeUsersServiceMock>;
   let mailService: ReturnType<typeof makeMailServiceMock>;
-  let verificationTokenRepository: ReturnType<
-    typeof makeVerificationTokenRepositoryMock
-  >;
+  let verificationTokenRepository: VerificationTokenRepositoryMock;
 
   beforeEach(async () => {
-    usersService = makeUsersServiceMock();
-    mailService = makeMailServiceMock();
-    verificationTokenRepository = makeVerificationTokenRepositoryMock();
-
-    const module = await Test.createTestingModule({
-      imports: [
-        JwtModule.register({
-          secret: 'test-secret',
-          signOptions: { expiresIn: '15m' },
-        }),
-      ],
-      providers: [
-        AuthService,
-        { provide: UsersService, useValue: usersService },
-        { provide: MailService, useValue: mailService },
-        {
-          provide: getRepositoryToken(VerificationToken),
-          useValue: verificationTokenRepository,
-        },
-        {
-          provide: getRepositoryToken(RefreshToken),
-          useValue: makeRefreshTokenRepositoryMock(),
-        },
-        {
-          provide: authConfig.KEY,
-          useValue: mockAuthConfig,
-        },
-      ],
-    }).compile();
-
-    authService = module.get(AuthService);
+    ({ authService, usersService, mailService, verificationTokenRepository } =
+      await buildTestModule());
   });
 
   it('throws EmailAlreadyExistsException when email is already registered', async () => {
@@ -333,9 +293,7 @@ async function buildTestModule() {
 describe('AuthService — confirm', () => {
   let authService: AuthService;
   let usersService: ReturnType<typeof makeUsersServiceMock>;
-  let verificationTokenRepository: ReturnType<
-    typeof makeVerificationTokenRepositoryMock
-  >;
+  let verificationTokenRepository: VerificationTokenRepositoryMock;
 
   beforeEach(async () => {
     ({ authService, usersService, verificationTokenRepository } =
@@ -397,9 +355,7 @@ describe('AuthService — resendConfirmation', () => {
   let authService: AuthService;
   let usersService: ReturnType<typeof makeUsersServiceMock>;
   let mailService: ReturnType<typeof makeMailServiceMock>;
-  let verificationTokenRepository: ReturnType<
-    typeof makeVerificationTokenRepositoryMock
-  >;
+  let verificationTokenRepository: VerificationTokenRepositoryMock;
 
   beforeEach(async () => {
     ({ authService, usersService, mailService, verificationTokenRepository } =
@@ -461,7 +417,7 @@ describe('AuthService — resendConfirmation', () => {
 describe('AuthService — login', () => {
   let authService: AuthService;
   let usersService: ReturnType<typeof makeUsersServiceMock>;
-  let refreshTokenRepository: ReturnType<typeof makeRefreshTokenRepositoryMock>;
+  let refreshTokenRepository: RefreshTokenRepositoryMock;
   let hashedTestPassword: string;
 
   beforeAll(async () => {
@@ -539,7 +495,7 @@ describe('AuthService — login', () => {
 
 describe('AuthService — refresh', () => {
   let authService: AuthService;
-  let refreshTokenRepository: ReturnType<typeof makeRefreshTokenRepositoryMock>;
+  let refreshTokenRepository: RefreshTokenRepositoryMock;
 
   const mockUser = { id: 'u1', email: 'user@example.com' } as User;
   const rawToken = 'a'.repeat(64);
@@ -644,7 +600,7 @@ describe('AuthService — refresh', () => {
 
 describe('AuthService — logout', () => {
   let authService: AuthService;
-  let refreshTokenRepository: ReturnType<typeof makeRefreshTokenRepositoryMock>;
+  let refreshTokenRepository: RefreshTokenRepositoryMock;
 
   beforeEach(async () => {
     ({ authService, refreshTokenRepository } = await buildTestModule());
@@ -671,9 +627,7 @@ describe('AuthService — forgotPassword', () => {
   let authService: AuthService;
   let usersService: ReturnType<typeof makeUsersServiceMock>;
   let mailService: ReturnType<typeof makeMailServiceMock>;
-  let verificationTokenRepository: ReturnType<
-    typeof makeVerificationTokenRepositoryMock
-  >;
+  let verificationTokenRepository: VerificationTokenRepositoryMock;
 
   beforeEach(async () => {
     ({ authService, usersService, mailService, verificationTokenRepository } =
@@ -724,10 +678,8 @@ describe('AuthService — forgotPassword', () => {
 describe('AuthService — resetPassword', () => {
   let authService: AuthService;
   let usersService: ReturnType<typeof makeUsersServiceMock>;
-  let verificationTokenRepository: ReturnType<
-    typeof makeVerificationTokenRepositoryMock
-  >;
-  let refreshTokenRepository: ReturnType<typeof makeRefreshTokenRepositoryMock>;
+  let verificationTokenRepository: VerificationTokenRepositoryMock;
+  let refreshTokenRepository: RefreshTokenRepositoryMock;
 
   beforeEach(async () => {
     ({
