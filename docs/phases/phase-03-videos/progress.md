@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 12/14 completed
+**SIs:** 13/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -80,8 +80,8 @@
   - O agendamento usa UTC, e uma execução perdida com o worker parado não é reposta; a seguinte remove o que ficou.
 
 ### SI-03.13 — Implementar Consulta, Reprodução e Download
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 19/19 passing nos 2 arquivos da SI; suíte completa 310/310; E2E 62/62
 - **Observations:** none
 
 ### SI-03.14 — Expor Endpoints de Consulta, Reprodução e Download
