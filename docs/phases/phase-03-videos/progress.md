@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 2/14 completed
+**SIs:** 3/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -14,9 +14,9 @@
 - **Observations:** `docker compose` agora exige `STORAGE_ACCESS_KEY_ID` e `STORAGE_SECRET_ACCESS_KEY` no `.env`. Pré-existente: `MAIL_FROM` no `.env.example` sem aspas simples quebra o `docker compose` de quem copiar o arquivo.
 
 ### SI-03.3 — Criar StorageModule
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 16/16 passing (storage.service.integration-spec.ts, setup-storage.integration-spec.ts, storage.module.spec.ts); suíte completa 166/167 (só a falha pré-existente de migrations); E2E 52/52
+- **Observations:** `npm run storage:setup` precisa rodar uma vez em cada volume novo de storage; documentar no `nestjs-project/CLAUDE.md` (SI-03.8). `nestjs-api` não declara `depends_on` de `storage` no `compose.yaml`; quando o `StorageModule` entrar no `AppModule`, avaliar.
 
 ### SI-03.4 — Criar QueueModule com Enfileiramento Transacional
 - **Status:** pending
