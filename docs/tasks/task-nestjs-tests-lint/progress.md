@@ -1,7 +1,7 @@
 # task-nestjs-tests-lint — Progress
 
 **Status:** in_progress
-**SIs:** 2/6 completed
+**SIs:** 3/6 completed
 
 ### SI-1 — Tipar os arquivos de apoio em `src/test/`
 - **Status:** completed
@@ -16,8 +16,8 @@
   - Após revisão (/simplify), os 5 `expect.any(String) as string` do plano viraram a constante `anyString` em `domain-exception.filter.spec.ts`; as asserções continuam as mesmas.
 
 ### SI-3 — Tipar os mocks de `channels.service.spec.ts`
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 5 passing
 - **Observations:** none
 
 ### SI-4 — Tipar os mocks de `auth.service.spec.ts`
