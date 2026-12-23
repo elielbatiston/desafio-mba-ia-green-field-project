@@ -1,7 +1,7 @@
 # task-nestjs-env-contract-docs — Progress
 
 **Status:** in_progress
-**SIs:** 3/5 completed
+**SIs:** 4/5 completed
 
 ### SI-1 — Corrigir o ambiente Docker do backend
 - **Status:** completed
@@ -22,9 +22,10 @@
   - `openapi-export.register.js` is outside the `npm run lint` globs (`{src,apps,libs,test}/**/*.ts`); only Prettier was run on it.
 
 ### SI-4 — Atualizar o README com a fase 03
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** no tests (documentation only; README backend commands run in order on an isolated Compose project from a clean copy: API answered 200, bucket created, worker process running)
+- **Observations:**
+  - Beyond the plan's actions, the README `npm test` command gained `-- --runInBand`: the text below it already said integration tests run in series.
 
 ### SI-5 — Marcar as entregas da fase 03
 - **Status:** pending
