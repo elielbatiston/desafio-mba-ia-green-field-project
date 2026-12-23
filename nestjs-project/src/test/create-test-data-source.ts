@@ -1,4 +1,17 @@
 import { DataSource, EntitySchema, MigrationInterface } from 'typeorm';
+import { RefreshToken } from '../auth/entities/refresh-token.entity';
+import { VerificationToken } from '../auth/entities/verification-token.entity';
+import { Channel } from '../channels/entities/channel.entity';
+import { User } from '../users/entities/user.entity';
+import { Video } from '../videos/entities/video.entity';
+
+export const ALL_ENTITIES = [
+  User,
+  Channel,
+  Video,
+  RefreshToken,
+  VerificationToken,
+];
 
 interface TestDataSourceOptions {
   synchronize?: boolean;
@@ -26,6 +39,7 @@ export function createTestDataSource(
 export async function cleanAllTables(dataSource: DataSource): Promise<void> {
   await dataSource.query('DELETE FROM "refresh_tokens"');
   await dataSource.query('DELETE FROM "verification_tokens"');
+  await dataSource.query('DELETE FROM "videos"');
   await dataSource.query('DELETE FROM "channels"');
   await dataSource.query('DELETE FROM "users"');
 }
