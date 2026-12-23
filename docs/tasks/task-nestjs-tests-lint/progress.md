@@ -1,7 +1,7 @@
 # task-nestjs-tests-lint — Progress
 
 **Status:** in_progress
-**SIs:** 1/6 completed
+**SIs:** 2/6 completed
 
 ### SI-1 — Tipar os arquivos de apoio em `src/test/`
 - **Status:** completed
@@ -9,9 +9,11 @@
 - **Observations:** none
 
 ### SI-2 — Corrigir os testes de filtros e o import sem uso em `users`
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 15 passing
+- **Observations:**
+  - A execução do Jest emite um DeprecationWarning do pg (`client.query()` chamado com o client já executando uma query; removido no pg@9). Fora do escopo desta task; não falha nenhum teste.
+  - Após revisão (/simplify), os 5 `expect.any(String) as string` do plano viraram a constante `anyString` em `domain-exception.filter.spec.ts`; as asserções continuam as mesmas.
 
 ### SI-3 — Tipar os mocks de `channels.service.spec.ts`
 - **Status:** pending
