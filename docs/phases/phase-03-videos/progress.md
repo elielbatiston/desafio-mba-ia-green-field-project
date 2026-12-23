@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 7/14 completed
+**SIs:** 8/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -39,9 +39,12 @@
 - **Observations:** além do plano: `QueueModule.register('producer')` no `AppModule`; se o multipart sumiu e o objeto não tem o tamanho esperado, a conclusão responde `UPLOAD_NOT_IN_PROGRESS`. `listParts` continua devolvendo 500 quando o multipart já foi fechado com o vídeo em `uploading`. Não tratado: partes não finais menores que 5 MiB cuja soma bate com o arquivo passam na comparação e o erro do storage sairia como 500 (não verificado no SeaweedFS).
 
 ### SI-03.8 — Expor Endpoints de Upload
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 2/2 unitários e 10/10 E2E da SI; suíte completa 233/233; E2E 62/62
+- **Observations:**
+  - `storage:setup` documentado no `nestjs-project/CLAUDE.md`.
+  - No `openapi.json`, os DTOs de entrada saem sem propriedades (`InitiateUploadDto`, `SignUploadPartsDto`, `CompleteUploadDto`), como já ocorre com os de auth: `openapi:export` roda com `ts-node`, sem o plugin do Swagger. Corrigir antes de o frontend consumir o contrato.
+  - O contrato aceita até 10000 partes na conclusão, mas o limite padrão de 100 kB do corpo JSON responderia 413 perto disso; um arquivo de 10GB usa no máximo 160 partes.
 
 ### SI-03.9 — Criar Entrypoint do Worker
 - **Status:** pending
