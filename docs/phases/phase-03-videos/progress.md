@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 9/14 completed
+**SIs:** 10/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -55,9 +55,13 @@
   - No container de desenvolvimento o PID 1 é `tail -f /dev/null`, então `docker compose stop` não envia SIGTERM ao worker iniciado por `exec`. Em produção, com o worker como processo principal, o `stop_grace_period` precisa passar dos 30s que o pg-boss espera pelo job ativo.
 
 ### SI-03.10 — Extrair Metadados e Thumbnail com FFmpeg
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 33/33 passing em src/video-processing; suíte completa 268/268; E2E 62/62
+- **Observations:**
+  - Os serviços ainda não estão em nenhum módulo; a SI-03.11 os registra no worker.
+  - Para a SI-03.11: `UnreadableMediaError` (arquivo que não é mídia) equivale a `UNSUPPORTED_FORMAT`; os demais erros permitem nova tentativa. `container` de formato recusado pode passar de 10 caracteres, então só gravar formatos aceitos.
+  - `durationSeconds` pode ser nulo (WebM gravado pelo navegador costuma não trazer duração).
+  - O `-protocol_whitelist` inclui `https` e `tls` além de `http`, para um storage com TLS.
 
 ### SI-03.11 — Processar Vídeos no Worker
 - **Status:** pending
