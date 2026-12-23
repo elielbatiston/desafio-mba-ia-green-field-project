@@ -1,6 +1,6 @@
 # phase-03-videos — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 14/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
@@ -88,3 +88,9 @@
 - **Status:** completed
 - **Tests:** 8/8 passing em `test/videos.e2e-spec.ts`; suíte completa 310/310; E2E 70/70
 - **Observations:** none
+
+## Verificação final
+
+- **Testes:** 310/310 (52 suítes); E2E 70/70 (5 suítes), ambos com `--forceExit`
+- **Type-check e build:** passaram
+- **Lint:** falha aceita como pendência anterior à fase. 138 erros e 40 avisos em 9 arquivos de teste; a fase 03 não introduziu nenhum (rodado sem `--fix`). Corrigir em tarefa separada.
