@@ -72,12 +72,26 @@ export class VideoProcessingService {
     });
   }
 
-  /** For a video whose attempts ran out. The original file is kept. */
+  /**
+   * For a video whose attempts ran out. The original file is kept, and the
+   * thumbnail an attempt may have left behind is removed.
+   *
+   * Unlike `reject`, there is no transaction: an unreachable storage is a likely
+   * reason for the attempts to run out, and undoing the status would leave the
+   * video stuck in `processing`. A failure to remove is thrown, so the job is
+   * repeated.
+   */
   async markAsFailed(videoId: string): Promise<void> {
     await this.videos.update(this.stillProcessing(videoId), {
       processing_status: VideoProcessingStatus.FAILED,
       failure_reason: VideoFailureReason.PROCESSING_ERROR,
     });
+    // The state, not the rows just updated, so a repeated job still removes it
+    const failed = await this.videos.existsBy({
+      id: videoId,
+      processing_status: VideoProcessingStatus.FAILED,
+    });
+    if (failed) await this.storage.deleteObject(thumbnailKeyFor(videoId));
   }
 
   /** `null` when the file is not media at all. */

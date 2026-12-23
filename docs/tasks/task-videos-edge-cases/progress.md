@@ -1,7 +1,7 @@
 # task-videos-edge-cases — Progress
 
 **Status:** in_progress
-**SIs:** 4/5 completed
+**SIs:** 5/5 completed
 
 ### SI-1 — Exigir o tamanho combinado de cada parte na conclusão
 - **Status:** completed
@@ -29,6 +29,6 @@
 - **Observations:** none
 
 ### SI-5 — Remover a thumbnail quando o processamento falha de vez
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 39 passing (`video-processing.service`, consumer e `src/queue`)
 - **Observations:** none
