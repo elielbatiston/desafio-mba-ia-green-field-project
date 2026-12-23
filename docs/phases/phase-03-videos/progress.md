@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/14 completed
+**SIs:** 4/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -19,9 +19,9 @@
 - **Observations:** `npm run storage:setup` precisa rodar uma vez em cada volume novo de storage; documentar no `nestjs-project/CLAUDE.md` (SI-03.8). `nestjs-api` não declara `depends_on` de `storage` no `compose.yaml`; quando o `StorageModule` entrar no `AppModule`, avaliar.
 
 ### SI-03.4 — Criar QueueModule com Enfileiramento Transacional
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 14/14 passing em src/queue (typeorm-boss-db.integration-spec.ts, queue.service.integration-spec.ts, queue.module.spec.ts, pg-boss.integration-spec.ts); suíte completa 179/180 (só a falha pré-existente de migrations); E2E 52/52
+- **Observations:** `QueueModule` ainda não está no `AppModule`. `stop()` roda em `beforeApplicationShutdown`; o processo só o dispara em SIGTERM se os shutdown hooks estiverem habilitados (worker: SI-03.9; a API não chama `enableShutdownHooks` hoje). Além do plano: `QueueModule.register()` é global (chamar só no `AppModule` e no `WorkerModule`), o worker reaplica as opções das filas na subida (`updateQueue`), o pool da API é limitado a 2 conexões e há o helper `src/test/create-queue-testing-module.ts`.
 
 ### SI-03.5 — Criar Entidade Video e Migration
 - **Status:** pending
