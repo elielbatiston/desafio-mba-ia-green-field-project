@@ -68,9 +68,9 @@ describe('Auth (e2e)', () => {
     throttlerStorage.storage.clear();
   });
 
-  async function captureConfirmationToken(
-    email: string,
-    password = 'password123',
+  async function captureMailToken(
+    method: 'sendConfirmationEmail' | 'sendPasswordResetEmail',
+    trigger: () => PromiseLike<unknown>,
   ): Promise<string> {
     const authService = app.get(AuthService);
     const { mailService } = authService as unknown as {
@@ -78,15 +78,24 @@ describe('Auth (e2e)', () => {
     };
     let capturedToken = '';
     jest
-      .spyOn(mailService, 'sendConfirmationEmail')
+      .spyOn(mailService, method)
       .mockImplementationOnce((_email, _name, token) => {
         capturedToken = token;
         return Promise.resolve();
       });
-    await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({ email, password });
+    await trigger();
     return capturedToken;
+  }
+
+  function captureConfirmationToken(
+    email: string,
+    password = 'password123',
+  ): Promise<string> {
+    return captureMailToken('sendConfirmationEmail', () =>
+      request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ email, password }),
+    );
   }
 
   async function registerConfirmAndLogin(
@@ -526,22 +535,12 @@ describe('Auth (e2e)', () => {
     });
   });
 
-  async function capturePasswordResetToken(email: string): Promise<string> {
-    const authService = app.get(AuthService);
-    const { mailService } = authService as unknown as {
-      mailService: MailService;
-    };
-    let captured = '';
-    jest
-      .spyOn(mailService, 'sendPasswordResetEmail')
-      .mockImplementationOnce((_email, _name, token) => {
-        captured = token;
-        return Promise.resolve();
-      });
-    await request(app.getHttpServer())
-      .post('/auth/forgot-password')
-      .send({ email });
-    return captured;
+  function capturePasswordResetToken(email: string): Promise<string> {
+    return captureMailToken('sendPasswordResetEmail', () =>
+      request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ email }),
+    );
   }
 
   describe('POST /auth/forgot-password', () => {

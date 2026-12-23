@@ -1,6 +1,6 @@
 # task-nestjs-tests-lint — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 6/6 completed
 
 ### SI-1 — Tipar os arquivos de apoio em `src/test/`
