@@ -1,7 +1,7 @@
 # task-nestjs-tests-lint — Progress
 
 **Status:** in_progress
-**SIs:** 5/6 completed
+**SIs:** 6/6 completed
 
 ### SI-1 — Tipar os arquivos de apoio em `src/test/`
 - **Status:** completed
@@ -32,6 +32,6 @@
 - **Observations:** none
 
 ### SI-6 — Tipar as respostas em `auth.e2e-spec.ts`
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** 45 passing
 - **Observations:** none
