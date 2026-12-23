@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 8/14 completed
+**SIs:** 9/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -47,9 +47,12 @@
   - O contrato aceita até 10000 partes na conclusão, mas o limite padrão de 100 kB do corpo JSON responderia 413 perto disso; um arquivo de 10GB usa no máximo 160 partes.
 
 ### SI-03.9 — Criar Entrypoint do Worker
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 2/2 passing (core.module.spec.ts, worker.module.spec.ts); suíte completa 235/235; E2E 62/62
+- **Observations:**
+  - Verificado nos containers: worker sobe sem porta HTTP; alteração em arquivo reinicia API e worker; API responde 200 com o worker parado.
+  - A entrega de um job publicado com o worker parado só pode ser verificada na SI-03.11, quando houver consumidor.
+  - No container de desenvolvimento o PID 1 é `tail -f /dev/null`, então `docker compose stop` não envia SIGTERM ao worker iniciado por `exec`. Em produção, com o worker como processo principal, o `stop_grace_period` precisa passar dos 30s que o pg-boss espera pelo job ativo.
 
 ### SI-03.10 — Extrair Metadados e Thumbnail com FFmpeg
 - **Status:** pending
