@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 4/14 completed
+**SIs:** 5/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -24,9 +24,9 @@
 - **Observations:** `QueueModule` ainda não está no `AppModule`. `stop()` roda em `beforeApplicationShutdown`; o processo só o dispara em SIGTERM se os shutdown hooks estiverem habilitados (worker: SI-03.9; a API não chama `enableShutdownHooks` hoje). Além do plano: `QueueModule.register()` é global (chamar só no `AppModule` e no `WorkerModule`), o worker reaplica as opções das filas na subida (`updateQueue`), o pool da API é limitado a 2 conexões e há o helper `src/test/create-queue-testing-module.ts`.
 
 ### SI-03.5 — Criar Entidade Video e Migration
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 10/10 passing (video.entity.integration-spec.ts, videos.module.spec.ts, migrations.integration-spec.ts); suíte completa 188/188; E2E 52/52
+- **Observations:** a falha pré-existente de migrations foi resolvida (o spec agora remove também os tipos enum). Pré-existente, fora do escopo: `npm run lint` não passa (188 problemas em arquivos anteriores a esta SI; nenhum novo).
 
 ### SI-03.6 — Implementar Início, Retomada e Cancelamento do Upload
 - **Status:** pending
