@@ -1,6 +1,6 @@
 # task-videos-edge-cases — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 5/5 completed
 
 ### SI-1 — Exigir o tamanho combinado de cada parte na conclusão
