@@ -242,7 +242,7 @@ Os testes que acessam URLs assinadas usam o endpoint interno também como públi
 **Description:** Publica o handshake de upload na API, com validação, limites próprios de requisição e contrato OpenAPI.
 
 **Route:** POST /videos, POST /videos/{publicId}/upload/parts, GET /videos/{publicId}/upload/parts, POST /videos/{publicId}/upload/complete, DELETE /videos/{publicId}/upload
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `docs/specs/video-uploads.plan.md`
 **Authorization:** Authenticated em `POST /videos`; Owner nos demais
 
 **Technical actions:**
@@ -436,7 +436,7 @@ Os vídeos de teste são gerados pelo próprio `ffmpeg` durante a execução, se
 **Description:** Publica na API as rotas que o frontend usará para acompanhar o processamento, reproduzir e baixar o vídeo pela sua URL única.
 
 **Route:** GET /videos/{publicId}, GET /videos/{publicId}/playback, GET /videos/{publicId}/download
-**Test Specs:** _pending /plan-test-specs_
+**Test Specs:** see `docs/specs/videos.plan.md`
 **Authorization:** Owner
 
 **Technical actions:**
