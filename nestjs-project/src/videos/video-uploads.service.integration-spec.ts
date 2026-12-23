@@ -1,7 +1,4 @@
-import { S3Client } from '@aws-sdk/client-s3';
-import { ConfigModule } from '@nestjs/config';
-import { Test, TestingModule } from '@nestjs/testing';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { TestingModule } from '@nestjs/testing';
 import { randomBytes } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import {
@@ -9,33 +6,25 @@ import {
   UploadExpiredException,
   VideoNotFoundException,
 } from '../common/exceptions/domain.exception';
-import storageConfig from '../config/storage.config';
-import { createS3Client } from '../storage/create-s3-client';
-import { setupStorage } from '../storage/setup-storage';
 import { UploadNotFoundError } from '../storage/storage.errors';
 import { StorageService } from '../storage/storage.service';
+import { dropQueueSchema } from '../test/create-queue-testing-module';
+import { cleanAllTables } from '../test/create-test-data-source';
 import {
-  ALL_ENTITIES,
-  cleanAllTables,
-  createTestDataSource,
-} from '../test/create-test-data-source';
+  createTestBucket,
+  createVideosTestingModule,
+} from '../test/create-videos-testing-module';
+import { putPart } from '../test/put-part';
 import { createOwner } from '../test/video-fixtures';
 import { Video, VideoProcessingStatus } from './entities/video.entity';
 import { VideoUploadsService } from './video-uploads.service';
-import { VideosModule } from './videos.module';
 
 const TEN_GIB = 10 * 1024 ** 3;
+const QUEUE_TEST_SCHEMA = 'pgboss_uploads_test';
 
 describe('VideoUploadsService (integration)', () => {
-  // The public host is unreachable from inside the container.
-  const config = {
-    ...storageConfig(),
-    publicEndpoint: storageConfig().endpoint,
-    bucket: 'streamtube-test-video-uploads',
-  };
   let module: TestingModule;
   let dataSource: DataSource;
-  let client: S3Client;
   let storage: StorageService;
   let service: VideoUploadsService;
   let userId: string;
@@ -59,27 +48,12 @@ describe('VideoUploadsService (integration)', () => {
     body: Buffer,
   ) => {
     const { parts } = await service.signParts(userId, publicId, [partNumber]);
-    const response = await fetch(parts[0].url, {
-      method: 'PUT',
-      body: new Uint8Array(body),
-    });
-    expect(response.status).toBe(200);
-    return response.headers.get('etag');
+    return putPart(parts[0].url, body);
   };
 
   beforeAll(async () => {
-    client = createS3Client(config, config.endpoint);
-    await setupStorage(client, config);
-    module = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true, load: [storageConfig] }),
-        TypeOrmModule.forRoot(createTestDataSource(ALL_ENTITIES).options),
-        VideosModule,
-      ],
-    })
-      .overrideProvider(storageConfig.KEY)
-      .useValue(config)
-      .compile();
+    const config = await createTestBucket('streamtube-test-video-uploads');
+    module = await createVideosTestingModule(QUEUE_TEST_SCHEMA, config);
     dataSource = module.get(DataSource);
     storage = module.get(StorageService);
     service = module.get(VideoUploadsService);
@@ -87,8 +61,8 @@ describe('VideoUploadsService (integration)', () => {
 
   afterAll(async () => {
     await cleanAllTables(dataSource);
+    await dropQueueSchema(dataSource, QUEUE_TEST_SCHEMA);
     await module.close();
-    client.destroy();
   });
 
   beforeEach(async () => {
