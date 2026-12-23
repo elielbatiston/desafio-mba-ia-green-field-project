@@ -2,7 +2,7 @@
 
 ## Environment Startup Verification
 
-**Default behavior:** starting the environment means starting **only infrastructure services** (database, mail, etc.) — **never** start the NestJS application server unless the user explicitly asks to run/serve the project (e.g., "rode o projeto", "suba o servidor", "run the app").
+**Default behavior:** starting the environment means starting **only infrastructure services** (database, mail, storage, etc.) — **never** start the NestJS application server or the video worker process unless the user explicitly asks to run/serve the project (e.g., "rode o projeto", "suba o servidor", "run the app").
 
 After starting infrastructure, always confirm the containers are up before proceeding:
 
@@ -13,6 +13,8 @@ docker compose ps   # all services must show status "running"
 Then verify each infrastructure service is actually ready to accept connections — not just running:
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
+- **Storage:** `docker compose exec storage wget -qO- http://127.0.0.1:8333/healthz` — expect exit code 0
+- **Video worker container:** `docker compose exec video-worker ffmpeg -version` — the container stays idle until the worker process is started
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -32,11 +34,18 @@ docker compose exec nestjs-api npm run storage:setup
 
 # Run the dev server (watch mode)
 docker compose exec nestjs-api npm run start:dev
+
+# Run the video worker (watch mode), in its own container
+docker compose exec video-worker npm run start:worker:dev
 ```
+
+The compiled worker runs with `npm run start:worker:prod`. The worker dev script uses `node --watch` with `ts-node`, not `nest start --watch`: both containers share `dist/`, and `deleteOutDir` would make one watcher erase the other's output. It does not type-check — `npx tsc --noEmit` does.
 
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `storage` — S3-compatible object storage (SeaweedFS), port `8333`
+- `video-worker` — same image as `nestjs-api` (includes FFmpeg), runs the queue consumers; no port
 
 All verification and teardown commands run on the **host machine**:
 
@@ -50,6 +59,7 @@ docker compose exec db pg_isready -U streamtube
 # Check container logs
 docker compose logs nestjs-api
 docker compose logs db
+docker compose logs storage
 
 # Tear down the entire environment
 docker compose down
@@ -65,6 +75,7 @@ docker compose down
 npm run start:dev                        # Dev server with hot-reload
 npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
+npm run storage:setup                    # Create the bucket and its CORS rules
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
@@ -102,7 +113,7 @@ During active development, run only the tests related to the file being changed 
 
 Commands that never exit (dev server, watch modes) must be run in background in the Bash tool — otherwise the agent blocks indefinitely waiting for the process to return.
 
-This applies to: `start:dev`, `start:prod`, `test:watch`, and any other persistent process.
+This applies to: `start:dev`, `start:prod`, `start:worker:dev`, `start:worker:prod`, `test:watch`, and any other persistent process.
 
 ## Test Type Selection
 
@@ -149,6 +160,7 @@ Whenever possible, prefer storing only the bare address in `.env` and composing 
 
 NestJS with standard module structure. Source lives in `src/`, compiled output in `dist/`.
 
+- Two processes share the code: the API (`main.ts` → `AppModule`) and the video worker (`worker.ts` → `WorkerModule`). Configuration and the database connection come from `CoreModule`
 - Each domain feature gets its own module (e.g., `UsersModule`, `VideosModule`) registered in `AppModule`
 - Controllers handle HTTP routing; Services hold business logic; both are scoped to their module
 
