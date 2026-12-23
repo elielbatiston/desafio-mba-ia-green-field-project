@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { DataSource, DeepPartial, Repository } from 'typeorm';
-import { Channel } from '../../channels/entities/channel.entity';
 import {
   cleanAllTables,
   createTestDataSource,
   ALL_ENTITIES,
 } from '../../test/create-test-data-source';
-import { User } from '../../users/entities/user.entity';
+import { createOwner, videoFields } from '../../test/video-fixtures';
 import {
   Video,
   VideoProcessingStatus,
@@ -32,30 +31,11 @@ describe('Video entity (integration)', () => {
   beforeEach(async () => {
     await cleanAllTables(dataSource);
 
-    const user = await dataSource
-      .getRepository(User)
-      .save({ email: 'owner@example.com', password: 'hashed' });
-    const channel = await dataSource
-      .getRepository(Channel)
-      .save({ name: 'Owner', nickname: 'owner', user_id: user.id });
-    channelId = channel.id;
+    ({ channelId } = await createOwner(dataSource));
   });
 
-  function requiredFields(overrides: DeepPartial<Video> = {}) {
-    const id = randomUUID();
-    return {
-      id,
-      public_id: id.slice(0, 11),
-      channel_id: channelId,
-      original_filename: 'movie.mp4',
-      content_type: 'video/mp4',
-      size_bytes: 1024,
-      storage_key: `videos/${id}/original`,
-      part_size_bytes: 67108864,
-      upload_expires_at: new Date(Date.now() + 86_400_000),
-      ...overrides,
-    };
-  }
+  const requiredFields = (overrides: DeepPartial<Video> = {}) =>
+    videoFields(channelId, overrides);
 
   it('should default to uploading and draft with only the required fields', async () => {
     const fields = requiredFields();

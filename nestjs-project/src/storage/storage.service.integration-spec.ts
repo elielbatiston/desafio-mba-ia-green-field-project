@@ -180,6 +180,33 @@ describe('StorageService (integration)', () => {
         ]),
       ).rejects.toThrow(UploadNotFoundError);
     });
+
+    it('should discard the parts of an open upload', async () => {
+      const key = newKey();
+      const uploadId = await service.createMultipartUpload(key, 'video/mp4');
+
+      await service.discardUpload(key, uploadId);
+
+      await expect(service.listParts(key, uploadId)).rejects.toThrow(
+        UploadNotFoundError,
+      );
+    });
+
+    it('should delete the object of an upload already completed', async () => {
+      const key = newKey();
+      const uploadId = await service.createMultipartUpload(key, 'video/mp4');
+      const response = await uploadPart(
+        await signPart(key, uploadId, 1),
+        Buffer.from('whole'),
+      );
+      await service.completeMultipartUpload(key, uploadId, [
+        { partNumber: 1, etag: response.headers.get('etag')! },
+      ]);
+
+      await service.discardUpload(key, uploadId);
+
+      expect(await service.getObjectSize(key)).toBeNull();
+    });
   });
 
   describe('objects', () => {

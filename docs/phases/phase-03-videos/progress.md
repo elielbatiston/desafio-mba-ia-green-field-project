@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 5/14 completed
+**SIs:** 6/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -29,9 +29,9 @@
 - **Observations:** a falha pré-existente de migrations foi resolvida (o spec agora remove também os tipos enum). Pré-existente, fora do escopo: `npm run lint` não passa (188 problemas em arquivos anteriores a esta SI; nenhum novo).
 
 ### SI-03.6 — Implementar Início, Retomada e Cancelamento do Upload
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 22/22 passing nos 4 specs da SI; suíte completa 212/212; E2E 52/52
+- **Observations:** além do plano: `ChannelsService.findByUserId`; o cancelamento usa `StorageService.discardUpload`, que apaga o objeto quando o multipart já não existe (reusar na SI-03.12). `listParts` ainda devolve erro 500 se o multipart sumiu com o vídeo em `uploading` (falha parcial da conclusão, SI-03.7).
 
 ### SI-03.7 — Implementar Conclusão do Upload com Enfileiramento
 - **Status:** pending
