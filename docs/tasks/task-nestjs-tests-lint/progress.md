@@ -1,7 +1,7 @@
 # task-nestjs-tests-lint — Progress
 
 **Status:** in_progress
-**SIs:** 3/6 completed
+**SIs:** 4/6 completed
 
 ### SI-1 — Tipar os arquivos de apoio em `src/test/`
 - **Status:** completed
@@ -21,9 +21,10 @@
 - **Observations:** none
 
 ### SI-4 — Tipar os mocks de `auth.service.spec.ts`
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 27 passing
+- **Observations:**
+  - Alguns mocks não copiam o tipo real à risca: `UsersService.save` e `execute` retornam `| undefined` para manter o valor padrão `undefined`; `createQueryBuilder` retorna o mock do query builder; `repository.save` é `[T] => Promise<T>` (o método real é genérico).
 
 ### SI-5 — Corrigir `auth.service.integration-spec.ts`
 - **Status:** pending
