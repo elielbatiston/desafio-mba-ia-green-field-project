@@ -238,6 +238,10 @@ _Subprojects in scope:_
 
 **Decision:** A (@nestjs/throttler)
 
+**Revisions:**
+
+- 2026-12-23 — The global guard stays, and modules with a different request profile set their own limits per endpoint, starting with the phase 03 video endpoints. Rationale: a guard registered through `APP_GUARD` applies to the whole application even when declared in `AuthModule`, contrary to the scoping described in the Recommendation.
+
 ---
 
 ## TD-09: Refresh Token Format
