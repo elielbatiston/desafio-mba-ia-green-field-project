@@ -9,12 +9,7 @@ import {
   Post,
   applyDecorators,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { JwtPayload } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiErrorResponse } from '../common/openapi/api-error-response.decorator';
@@ -26,24 +21,24 @@ import { SignUploadPartsResponseDto } from './dto/sign-upload-parts-response.dto
 import { SignUploadPartsDto } from './dto/sign-upload-parts.dto';
 import { UploadProgressResponseDto } from './dto/upload-progress-response.dto';
 import { VideoUploadsService } from './video-uploads.service';
+import {
+  ApiVideosController,
+  VIDEO_NOT_FOUND_DESCRIPTION,
+} from './videos-api.decorators';
 import { ThrottleByUser, VIDEO_RATE_LIMITS } from './videos-throttle';
 
 const INVALID_BODY = 'Validation failed';
-const NOT_FOUND = 'Video does not exist or belongs to another user';
 const NOT_IN_PROGRESS = 'Video has no upload in progress';
 
 /** Errors of the routes that need an upload still open. */
 const ApiOpenUploadErrors = () =>
   applyDecorators(
-    ApiErrorResponse(404, NOT_FOUND),
+    ApiErrorResponse(404, VIDEO_NOT_FOUND_DESCRIPTION),
     ApiErrorResponse(409, NOT_IN_PROGRESS),
     ApiErrorResponse(410, 'Upload window has expired'),
   );
 
-@ApiTags('videos')
-@ApiBearerAuth('access-token')
-@ApiErrorResponse(401, 'Missing or invalid access token')
-@ApiErrorResponse(429, 'Too many requests')
+@ApiVideosController()
 @Controller('videos')
 export class VideoUploadsController {
   constructor(private readonly uploads: VideoUploadsService) {}
@@ -180,7 +175,7 @@ export class VideoUploadsController {
     description: 'Removes the draft video and the parts already sent.',
   })
   @ApiResponse({ status: 204, description: 'Upload cancelled' })
-  @ApiErrorResponse(404, NOT_FOUND)
+  @ApiErrorResponse(404, VIDEO_NOT_FOUND_DESCRIPTION)
   @ApiErrorResponse(409, NOT_IN_PROGRESS)
   async cancel(
     @CurrentUser() user: JwtPayload,
