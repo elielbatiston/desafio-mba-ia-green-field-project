@@ -12,6 +12,7 @@ import {
   createTestDataSource,
 } from '../test/create-test-data-source';
 import { generateMedia, H264, testPicture } from '../test/media-fixtures';
+import { until } from '../test/until';
 import { createOwner, saveUploadedVideo } from '../test/video-fixtures';
 import {
   Video,
@@ -24,17 +25,6 @@ import { thumbnailKeyFor } from './video-processing.service';
 const SCHEMA = 'pgboss_processing_consumer_test';
 const BUCKET = 'video-processing-consumer-test';
 const UNREACHABLE = { url: 'http://unreachable:1/file', expiresAt: new Date() };
-
-async function until<T>(
-  read: () => Promise<T>,
-  done: (value: T) => boolean,
-): Promise<T> {
-  for (;;) {
-    const value = await read();
-    if (done(value)) return value;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-}
 
 describe('VideoProcessingConsumer (integration)', () => {
   let dataSource: DataSource;

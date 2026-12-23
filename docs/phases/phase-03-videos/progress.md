@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 11/14 completed
+**SIs:** 12/14 completed
 
 ### SI-03.1 — Validar pg-boss no Projeto CommonJS
 - **Status:** completed
@@ -73,9 +73,11 @@
   - Arquivos gerados para um vídeo que acabe em `failed` com `PROCESSING_ERROR` depois de a thumbnail ter sido gravada ficam no storage.
 
 ### SI-03.12 — Remover Uploads Expirados
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 8/8 passing nos 2 arquivos da SI; suíte completa 295/295; E2E 62/62
+- **Observations:**
+  - Se a limpeza do storage falhar, a linha já foi removida e a falha fica só no log. A regra de expiração do bucket remove o multipart que sobrar, mas não um objeto já montado.
+  - O agendamento usa UTC, e uma execução perdida com o worker parado não é reposta; a seguinte remove o que ficou.
 
 ### SI-03.13 — Implementar Consulta, Reprodução e Download
 - **Status:** pending
