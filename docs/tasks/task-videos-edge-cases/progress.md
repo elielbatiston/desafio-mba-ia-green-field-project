@@ -1,7 +1,7 @@
 # task-videos-edge-cases — Progress
 
 **Status:** in_progress
-**SIs:** 1/5 completed
+**SIs:** 2/5 completed
 
 ### SI-1 — Exigir o tamanho combinado de cada parte na conclusão
 - **Status:** completed
@@ -11,9 +11,11 @@
   - Após revisão (/simplify), `matchesStoredParts` recebe o vídeo em vez de dois números. O caso unitário "última parte menor" ficou só no primeiro teste do arquivo, que já usa partes de 60 e 40 bytes.
 
 ### SI-2 — Reconhecer o arquivo já montado na consulta de partes
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 23 passing
+- **Observations:**
+  - `fileAssembled` existe só no serviço; o endpoint passa a expor `file_assembled` na SI-3.
+  - Além dos casos do plano, o teste de integração cobre o upload abortado no storage sem arquivo montado (`UPLOAD_NOT_IN_PROGRESS`).
 
 ### SI-3 — Atualizar o contrato dos endpoints de upload
 - **Status:** pending

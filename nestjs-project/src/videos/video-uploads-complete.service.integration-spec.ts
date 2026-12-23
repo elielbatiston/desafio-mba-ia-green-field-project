@@ -166,6 +166,11 @@ describe('VideoUploadsService completion (integration)', () => {
     expect(pending.processing_status).toBe(VideoProcessingStatus.UPLOADING);
     expect(pending.upload_id).not.toBeNull();
     expect(await fetchJobs()).toEqual([]);
+    // The storage closed the upload before the database rolled back
+    await expect(service.listParts(userId, public_id)).resolves.toMatchObject({
+      parts: [],
+      fileAssembled: true,
+    });
 
     await service.complete(userId, public_id, parts);
 
@@ -174,6 +179,16 @@ describe('VideoUploadsService completion (integration)', () => {
     expect(await fetchJobs()).toEqual([{ video_id: video.id }]);
     enqueue.mockRestore();
     await storage.deleteObject(video.storage_key);
+  });
+
+  it('should not report a closed upload without its file as assembled', async () => {
+    const { public_id } = await initiate();
+    const { storage_key, upload_id } = await findVideo(public_id);
+    await storage.abortMultipartUpload(storage_key, upload_id!);
+
+    await expect(service.listParts(userId, public_id)).rejects.toThrow(
+      UploadNotInProgressException,
+    );
   });
 
   it('should publish one job for two simultaneous completions', async () => {
