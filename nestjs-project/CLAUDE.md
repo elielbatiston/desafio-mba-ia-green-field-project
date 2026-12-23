@@ -27,6 +27,9 @@ docker compose up -d
 # Install dependencies (first time only)
 docker compose exec nestjs-api npm install
 
+# Create the bucket and its CORS rules (once per new storage volume)
+docker compose exec nestjs-api npm run storage:setup
+
 # Run the dev server (watch mode)
 docker compose exec nestjs-api npm run start:dev
 ```
