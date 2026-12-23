@@ -52,17 +52,25 @@ function countParts(sizeBytes: number, partSizeBytes: number): number {
   return Math.ceil(sizeBytes / partSizeBytes);
 }
 
-/** The client must name exactly what is stored, and it must add up to the file. */
+/**
+ * The client must name exactly what is stored, and it must add up to the file.
+ * Every part but the last must have the size agreed when the upload started,
+ * even if the storage would take another. That covers the small ones it refuses.
+ */
 function matchesStoredParts(
   informed: CompletedPart[],
   stored: UploadedPart[],
-  sizeBytes: number,
+  { size_bytes, part_size_bytes }: Video,
 ): boolean {
   const etags = new Map(informed.map((p) => [p.partNumber, p.etag]));
+  const lastPartNumber = Math.max(...stored.map((p) => p.partNumber));
   return (
     informed.length === stored.length &&
     stored.every((p) => etags.get(p.partNumber) === p.etag) &&
-    stored.reduce((total, p) => total + p.size, 0) === sizeBytes
+    stored.every(
+      (p) => p.partNumber === lastPartNumber || p.size === part_size_bytes,
+    ) &&
+    stored.reduce((total, p) => total + p.size, 0) === size_bytes
   );
 }
 
@@ -206,12 +214,13 @@ export class VideoUploadsService {
    * assembled object is then enough to proceed.
    */
   private async assembleObject(
-    { storage_key, upload_id, size_bytes }: UploadingVideo,
+    video: UploadingVideo,
     parts: CompletedPart[],
   ): Promise<void> {
+    const { storage_key, upload_id, size_bytes } = video;
     try {
       const stored = await this.storage.listParts(storage_key, upload_id);
-      if (!matchesStoredParts(parts, stored, size_bytes)) {
+      if (!matchesStoredParts(parts, stored, video)) {
         throw new InvalidUploadPartsException();
       }
       await this.storage.completeMultipartUpload(storage_key, upload_id, parts);

@@ -128,6 +128,24 @@ describe('VideoUploadsService completion (integration)', () => {
     await storage.deleteObject(video.storage_key);
   });
 
+  it('should reject a part too small for the storage, and accept it resent', async () => {
+    const { public_id } = await initiate();
+    // Swapped: the sizes still add up, but the storage only takes a small last part
+    const swapped = [
+      await sendPart(public_id, 1, LAST_PART),
+      await sendPart(public_id, 2, FIRST_PART),
+    ];
+
+    await expect(service.complete(userId, public_id, swapped)).rejects.toThrow(
+      InvalidUploadPartsException,
+    );
+    await service.complete(userId, public_id, await sendBothParts(public_id));
+
+    const video = await findVideo(public_id);
+    expect(video.processing_status).toBe(VideoProcessingStatus.PROCESSING);
+    await storage.deleteObject(video.storage_key);
+  });
+
   it('should keep the video uploading if publishing fails, and allow a retry', async () => {
     const { public_id } = await initiate();
     const parts = await sendBothParts(public_id);

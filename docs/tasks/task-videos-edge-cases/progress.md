@@ -1,0 +1,31 @@
+# task-videos-edge-cases — Progress
+
+**Status:** in_progress
+**SIs:** 1/5 completed
+
+### SI-1 — Exigir o tamanho combinado de cada parte na conclusão
+- **Status:** completed
+- **Tests:** 22 passing
+- **Observations:**
+  - O erro 500 foi confirmado no SeaweedFS antes da correção: ao montar um arquivo com uma parte intermediária menor que 5 MiB, ele responde "Your proposed upload is smaller than the minimum allowed object size".
+  - Após revisão (/simplify), `matchesStoredParts` recebe o vídeo em vez de dois números. O caso unitário "última parte menor" ficou só no primeiro teste do arquivo, que já usa partes de 60 e 40 bytes.
+
+### SI-2 — Reconhecer o arquivo já montado na consulta de partes
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-3 — Atualizar o contrato dos endpoints de upload
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-4 — Baixar o vídeo com o tipo detectado no processamento
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
+
+### SI-5 — Remover a thumbnail quando o processamento falha de vez
+- **Status:** pending
+- **Tests:** —
+- **Observations:** none
