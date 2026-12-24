@@ -77,12 +77,9 @@ docker compose exec nestjs-api npm run storage:setup
 
 # Sobe o servidor de desenvolvimento em watch mode
 docker compose exec -d nestjs-api npm run start:dev
-
-# Sobe o video worker em watch mode
-docker compose exec -d video-worker npm run start:worker:dev
 ```
 
-> O container `video-worker` sobe parado. Sem o último comando, nenhum vídeo é processado: eles ficam com o status `processing`.
+> O video worker inicia sozinho, em watch mode, quando as dependências estão instaladas; não é preciso iniciá-lo à mão. `docker compose logs -f video-worker` mostra o que ele está fazendo.
 
 Serviços disponíveis:
 
@@ -117,12 +114,12 @@ A aplicação ficará disponível em **http://localhost:3001**.
 
 ```bash
 cd nestjs-project
-docker compose exec nestjs-api npm test -- --runInBand  # unitários + integração
+docker compose exec nestjs-api npm test                 # unitários + integração
 docker compose exec nestjs-api npm run test:e2e         # end-to-end (HTTP via supertest)
 docker compose exec nestjs-api npm run test:cov         # cobertura
 ```
 
-Sufixos: `*.spec.ts` (unitário), `*.integration-spec.ts` (integração com banco real), `*.e2e-spec.ts` (end-to-end). Testes de integração/e2e rodam com `--runInBand`.
+Sufixos: `*.spec.ts` (unitário), `*.integration-spec.ts` (integração com banco real), `*.e2e-spec.ts` (end-to-end). Os testes de integração/e2e dividem o mesmo banco, por isso os scripts `test`, `test:watch`, `test:cov` e `test:e2e` já rodam em série.
 
 ### Frontend (Vitest + Playwright)
 

@@ -19,6 +19,13 @@ services:
   video-worker:
     image: streamtube-nestjs-dev
     pull_policy: never
+    # Forward SIGTERM to the worker and give pg-boss its 30s for the active job
+    init: true
+    stop_grace_period: 40s
+    # A fresh clone starts the containers before `npm install`: wait for it to finish
+    command: >
+      sh -c 'until [ -f node_modules/.package-lock.json ]; do sleep 2; done;
+      exec npm run start:worker:dev'
     volumes:
       - .:/home/node/app
     depends_on:
