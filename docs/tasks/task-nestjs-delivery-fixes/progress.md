@@ -1,7 +1,7 @@
 # task-nestjs-delivery-fixes — Progress
 
 **Status:** in_progress
-**SIs:** 3/4 completed
+**SIs:** 4/4 completed
 
 ### SI-1 — Executar `npm test` em série
 - **Status:** completed
@@ -22,6 +22,8 @@
 - **Observations:** none
 
 ### SI-4 — Atualizar o `CLAUDE.md` da raiz e o diagrama de arquitetura
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** no tests (documentação); diagrama renderizado com `mermaid-cli`, sem erro e com os mesmos elementos
+- **Observations:**
+  - Os dois rótulos alterados ficaram mais curtos que o previsto e foram reposicionados, para não cobrir as caixas. Outras sobreposições do diagrama já existiam antes.
+  - Fora do escopo: `next-frontend/CLAUDE.md` ainda cita "S3/MinIO — TBD".
