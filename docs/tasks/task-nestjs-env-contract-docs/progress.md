@@ -1,7 +1,7 @@
 # task-nestjs-env-contract-docs — Progress
 
 **Status:** in_progress
-**SIs:** 4/5 completed
+**SIs:** 5/5 completed
 
 ### SI-1 — Corrigir o ambiente Docker do backend
 - **Status:** completed
@@ -28,7 +28,6 @@
   - Beyond the plan's actions, the README `npm test` command gained `-- --runInBand`: the text below it already said integration tests run in series.
 
 ### SI-5 — Marcar as entregas da fase 03
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** no tests (documentation only); phase 03 full suites all exit 0: unit/integration 330/330 (52 suites), E2E 75/75 (6 suites), `tsc --noEmit`, lint, build
 - **Observations:** none
-

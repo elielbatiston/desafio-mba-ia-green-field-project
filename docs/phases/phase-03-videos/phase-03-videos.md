@@ -813,25 +813,25 @@ Ordem linear de implementação: SI-03.1 → SI-03.2 → SI-03.3 → SI-03.4 →
 
 ## Deliverables
 
-- [ ] SI-03.1 — Validar pg-boss no Projeto CommonJS
-- [ ] SI-03.2 — Configurar Storage, Container do Worker e Variáveis de Ambiente
-- [ ] SI-03.3 — Criar StorageModule
-- [ ] SI-03.4 — Criar QueueModule com Enfileiramento Transacional
-- [ ] SI-03.5 — Criar Entidade Video e Migration
-- [ ] SI-03.6 — Implementar Início, Retomada e Cancelamento do Upload
-- [ ] SI-03.7 — Implementar Conclusão do Upload com Enfileiramento
-- [ ] SI-03.8 — Expor Endpoints de Upload
-- [ ] SI-03.9 — Criar Entrypoint do Worker
-- [ ] SI-03.10 — Extrair Metadados e Thumbnail com FFmpeg
-- [ ] SI-03.11 — Processar Vídeos no Worker
-- [ ] SI-03.12 — Remover Uploads Expirados
-- [ ] SI-03.13 — Implementar Consulta, Reprodução e Download
-- [ ] SI-03.14 — Expor Endpoints de Consulta, Reprodução e Download
+- [x] SI-03.1 — Validar pg-boss no Projeto CommonJS
+- [x] SI-03.2 — Configurar Storage, Container do Worker e Variáveis de Ambiente
+- [x] SI-03.3 — Criar StorageModule
+- [x] SI-03.4 — Criar QueueModule com Enfileiramento Transacional
+- [x] SI-03.5 — Criar Entidade Video e Migration
+- [x] SI-03.6 — Implementar Início, Retomada e Cancelamento do Upload
+- [x] SI-03.7 — Implementar Conclusão do Upload com Enfileiramento
+- [x] SI-03.8 — Expor Endpoints de Upload
+- [x] SI-03.9 — Criar Entrypoint do Worker
+- [x] SI-03.10 — Extrair Metadados e Thumbnail com FFmpeg
+- [x] SI-03.11 — Processar Vídeos no Worker
+- [x] SI-03.12 — Remover Uploads Expirados
+- [x] SI-03.13 — Implementar Consulta, Reprodução e Download
+- [x] SI-03.14 — Expor Endpoints de Consulta, Reprodução e Download
 
 **Full test suites** (a partir de `nestjs-project/`, com `db`, `mailpit` e `storage` em execução):
 
-- [ ] Backend tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
-- [ ] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e -- --runInBand`)
-- [ ] Type/compilation checks pass (`docker compose exec nestjs-api npx tsc --noEmit`)
-- [ ] Lint passes (`docker compose exec nestjs-api npm run lint`)
-- [ ] Project builds successfully (`docker compose exec nestjs-api npm run build`)
+- [x] Backend tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
+- [x] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e -- --runInBand`)
+- [x] Type/compilation checks pass (`docker compose exec nestjs-api npx tsc --noEmit`)
+- [x] Lint passes (`docker compose exec nestjs-api npm run lint`)
+- [x] Project builds successfully (`docker compose exec nestjs-api npm run build`)
