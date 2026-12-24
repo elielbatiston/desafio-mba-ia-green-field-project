@@ -13,6 +13,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      storage:
+        condition: service_healthy
 
   video-worker:
     image: streamtube-nestjs-dev
