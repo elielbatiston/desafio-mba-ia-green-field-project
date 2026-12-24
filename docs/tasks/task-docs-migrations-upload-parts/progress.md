@@ -1,7 +1,7 @@
 # task-docs-migrations-upload-parts — Progress
 
 **Status:** in_progress
-**SIs:** 1/2 completed
+**SIs:** 2/2 completed
 
 ### SI-1 — Completar o passo a passo de ambiente do CLAUDE.md do backend
 - **Status:** completed
@@ -11,6 +11,6 @@
   - `migration:run` em um banco vazio e temporário: código 0, criou `channels`, `migrations`, `refresh_tokens`, `users`, `verification_tokens` e `videos`. O banco temporário foi removido; tabelas e migrations do banco de desenvolvimento não mudaram.
 
 ### SI-2 — Corrigir o limite de partes no plano da fase 03
-- **Status:** pending
+- **Status:** completed
 - **Tests:** no tests
 - **Observations:** none
