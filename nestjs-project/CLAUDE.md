@@ -163,6 +163,72 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 - Each domain feature gets its own module (e.g., `UsersModule`, `VideosModule`) registered in `AppModule`
 - Controllers handle HTTP routing; Services hold business logic; both are scoped to their module
 
+## Videos
+
+Video files never pass through the API: it signs temporary URLs, and the client sends and reads the files directly from the storage. The API code is in `src/videos/`, the worker code in `src/video-processing/`.
+
+### Upload
+
+1. `POST /videos` creates the draft (in the user's channel) and opens a multipart upload in the storage. The response carries `public_id`, `part_size_bytes`, `part_count` and `upload_expires_at`
+2. `POST /videos/{publicId}/upload/parts` signs the URLs of the requested parts, up to 100 per request; each URL is valid for 1 hour
+3. The client `PUT`s each part to the storage and keeps its `ETag`. To resume, `GET /videos/{publicId}/upload/parts` lists what the storage already has
+4. `POST /videos/{publicId}/upload/complete` checks the parts, assembles the file, moves the video to `processing` and publishes the job — the status change and the job are committed in the same transaction
+
+Rules:
+
+- Up to 10GB (`10 * 1024^3` bytes), declared as `video/mp4` or `video/webm`
+- Parts are 64 MiB. Every part but the last must have exactly `part_size_bytes`, and the parts must add up to the declared size; otherwise `422 INVALID_UPLOAD_PARTS`
+- The upload has 24 hours to be completed. After that, signing, listing and completing answer `410 UPLOAD_EXPIRED`
+- The bucket also expires multipart uploads left incomplete for 2 days (`npm run storage:setup`)
+
+### Status
+
+A video has two status fields, because publication and processing are independent: a video stays a draft while it is uploaded and processed, and can still be a draft after it is `ready`. A single field would mix what the owner decides with what the worker does.
+
+- `publication_status`: `draft` when the video is created. There is no publishing route yet
+- `processing_status`: `uploading` → `processing` → `ready` | `failed`
+
+A `failed` video has a `failure_reason`:
+
+| `failure_reason` | When | Original file |
+|------------------|------|---------------|
+| `UNSUPPORTED_FORMAT` | The file is not playable media: MP4 takes H.264 + AAC; WebM takes VP8, VP9 or AV1 + Opus or Vorbis. Audio is optional | Removed |
+| `PROCESSING_ERROR` | Every processing attempt failed | Kept |
+
+There is no `cancelled` or `expired` status: cancelling the upload, or letting the 24 hours run out, deletes the record (the latter on the next cleanup run).
+
+### Routes
+
+| Method and path | Purpose |
+|-----------------|---------|
+| `POST /videos` | Create the draft and start the upload |
+| `POST /videos/{publicId}/upload/parts` | Sign part URLs |
+| `GET /videos/{publicId}/upload/parts` | List the parts already stored |
+| `POST /videos/{publicId}/upload/complete` | Finish the upload and queue the processing (`202`) |
+| `DELETE /videos/{publicId}/upload` | Cancel the upload (`204`) |
+| `GET /videos/{publicId}` | Status, metadata and temporary thumbnail URL |
+| `GET /videos/{publicId}/playback` | Temporary streaming URL (6 hours), with Range support |
+| `GET /videos/{publicId}/download` | Temporary download URL (1 hour), under the original file name |
+
+The upload routes of an existing video answer `409 UPLOAD_NOT_IN_PROGRESS` once it has left `uploading`. Every route is rate limited per user (`src/videos/videos-throttle.ts`).
+
+### Queues
+
+pg-boss, in the `pgboss` schema of the same PostgreSQL. Definitions in `src/queue/queue.constants.ts`.
+
+| Queue | Published by | Consumed by | Retries |
+|-------|--------------|-------------|---------|
+| `video-processing` | API, when the upload is completed | Worker: reads the metadata (FFmpeg), generates the thumbnail, sets `ready` or `failed` | 3, with backoff from 30s; each attempt may run for 30 minutes |
+| `video-processing-dlq` | pg-boss, when `video-processing` runs out of retries | Worker: sets `failed` with `PROCESSING_ERROR` | 5, with backoff from 30s |
+| `video-upload-cleanup` | pg-boss schedule, every hour | Worker: deletes the drafts whose upload expired | pg-boss default |
+
+### Access
+
+Every video route requires a JWT and serves only the owner of the video:
+
+- Another user's video answers `404 VIDEO_NOT_FOUND`, the same as a video that does not exist, so that drafts are not revealed (`VideosService.findOwned`)
+- Playback and download of a video that is not `ready` answer `409 VIDEO_NOT_READY`
+
 ## Code Conventions
 
 - **TypeScript:** `nodenext` module resolution, `ES2023` target, `strictNullChecks` on, `noImplicitAny` off

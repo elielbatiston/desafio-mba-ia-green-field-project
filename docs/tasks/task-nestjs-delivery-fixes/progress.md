@@ -1,7 +1,7 @@
 # task-nestjs-delivery-fixes — Progress
 
 **Status:** in_progress
-**SIs:** 2/4 completed
+**SIs:** 3/4 completed
 
 ### SI-1 — Executar `npm test` em série
 - **Status:** completed
@@ -17,8 +17,8 @@
   - Não verificado: parada durante um job ativo (só a entrega do SIGTERM, medida com uma sonda temporária).
 
 ### SI-3 — Documentar os vídeos em `nestjs-project/CLAUDE.md`
-- **Status:** pending
-- **Tests:** —
+- **Status:** completed
+- **Tests:** no tests (documentação); as 8 rotas da seção conferem com `openapi.json`, e os valores foram lidos do código
 - **Observations:** none
 
 ### SI-4 — Atualizar o `CLAUDE.md` da raiz e o diagrama de arquitetura
