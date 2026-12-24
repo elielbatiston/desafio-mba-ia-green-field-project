@@ -1,6 +1,6 @@
 # task-docs-delivery-fixes — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 2/2 completed
 
 ### SI-1 — Corrigir o Object Storage na documentação do frontend
@@ -14,3 +14,10 @@
 - **Status:** completed
 - **Tests:** no tests
 - **Observations:** none
+
+## Verificação final
+
+- **Frontend:** testes 67/67 (17 arquivos); E2E 9/9, após instalar o Chromium do Playwright no host (a primeira execução falhou só por falta do navegador)
+- **Backend:** testes 330/330 (52 suítes); E2E 75/75 (6 suítes)
+- **Type-check:** passou nos dois subprojetos
+- **Lint:** passou nos dois subprojetos (backend sem `--fix`). No frontend, 0 erros e 1 aviso `react-hooks/incompatible-library` em `components/auth/signup-form.tsx:71`, arquivo que esta task não alterou
