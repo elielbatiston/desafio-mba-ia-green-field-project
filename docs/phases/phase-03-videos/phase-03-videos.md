@@ -585,7 +585,7 @@ Conclui o upload e enfileira o processamento.
 - Content-Type: application/json
 
 **Request body:**
-- parts: array, required — 1 a 10000 itens de `{ part_number: integer, etag: string }`
+- parts: array, required — 1 a 160 itens de `{ part_number: integer, etag: string }`. O máximo é o tamanho máximo do arquivo dividido pelo tamanho da parte, arredondado para cima (per `videos-edge-cases/TD-01`)
 
 **Response 202:**
 - public_id: string
