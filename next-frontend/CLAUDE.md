@@ -113,7 +113,7 @@ Next.js 16 App Router with React 19 Server Components by default. Routes, layout
 
 ### Talking to the NestJS API
 
-This project follows a **strict BFF model**: the browser never talks to the NestJS API directly. All client traffic flows through same-origin Route Handlers under `app/api/**`, which then proxy to the upstream NestJS API server-side. This eliminates CORS, keeps the backend URL out of the client bundle, and gives a single integration surface for MSW-based BFF tests.
+This project follows a **strict BFF model**: the browser never talks to the NestJS API directly. All API traffic flows through same-origin Route Handlers under `app/api/**`, which then proxy to the upstream NestJS API server-side. This eliminates CORS, keeps the backend URL out of the client bundle, and gives a single integration surface for MSW-based BFF tests.
 
 - **From the browser (Client Components):** fetch from same-origin Route Handlers only (e.g., `fetch("/api/videos")`). Direct calls to the NestJS API from the browser are forbidden.
 - **From the server (Route Handlers, RSC, Server Actions):** read the upstream URL from `env.API_URL` (see `lib/env.ts`) and fetch from there. The Route Handler is the only layer that knows the backend address.
@@ -136,7 +136,7 @@ Source of decisions: `docs/decisions/technical-decisions-next-frontend-openapi-t
 
 The concrete value of `API_URL` depends on Docker Compose topology (e.g., `http://nestjs-api:3000` on a shared Compose network vs `http://host.docker.internal:3000` from a separate stack). The stacks are currently separate — networking integration is deferred to its own infra task; in the meantime, `.env.local` carries whichever value the local environment can reach.
 
-Media streaming will eventually come from Object Storage (S3/MinIO) — TBD.
+Video files live in Object Storage (SeaweedFS, S3 API). The API signs temporary URLs, and the browser uploads, streams and downloads directly from storage. This is not an exception to the BFF model: the request for a signed URL goes through the Route Handlers, and only the file bytes go straight to storage — the browser still never calls the NestJS API directly. `next-frontend/` has no video screens yet. Source of decisions: `docs/decisions/technical-decisions-phase-03-videos.md` (TD-01, TD-02, TD-06).
 
 Refer to the C4 container diagram at `docs/diagrams/software-arch.mermaid` for the full system view.
 
