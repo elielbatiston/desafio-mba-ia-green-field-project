@@ -14,6 +14,20 @@
 @confirmationToken = <token do e-mail de confirmacao>
 @resetToken = <token do e-mail de reset>
 
+# Vídeo enviado no upload. Para gerar o vídeo de exemplo, rode em nestjs-project/:
+#   docker compose exec nestjs-api sh -c 'mkdir -p .tmp && ffmpeg -v error -y -f lavfi -i testsrc=size=640x360:rate=25:duration=5 -f lavfi -i sine=duration=5 -c:v libx264 -pix_fmt yuv420p -c:a aac -fflags +bitexact -flags:v +bitexact -flags:a +bitexact .tmp/sample.mp4'
+# Para usar outro vídeo (até 64 MiB, o tamanho de uma parte), ajuste as variáveis
+# abaixo e o caminho do arquivo na requisição 9. Tamanho e MD5 do arquivo:
+#   stat -c %s video.mp4 && md5sum video.mp4
+@videoFilename = sample.mp4
+@videoContentType = video/mp4
+@videoSizeBytes = 80812
+@videoMd5 = f1b5d377460bd4991039245ed8048c6f
+
+# Capturados automaticamente dos responses do upload
+@publicId = {{upload.response.body.$.public_id}}
+@cancelPublicId = {{uploadToCancel.response.body.$.public_id}}
+
 
 ###
 # ─────────────────────────────────────────────
@@ -89,8 +103,113 @@ GET {{baseUrl}}/auth/me
 Authorization: Bearer {{accessToken}}
 
 
-### 7. Logout — revoga todos os refresh tokens do usuário
-POST {{baseUrl}}/auth/logout
+###
+# ─────────────────────────────────────────────
+# VÍDEOS — UPLOAD
+# Execute de 7 a 11 em ordem. Exige login (4).
+# ─────────────────────────────────────────────
+
+### 7. Iniciar upload — cria o rascunho; public_id capturado automaticamente
+# @name upload
+POST {{baseUrl}}/videos
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "filename": "{{videoFilename}}",
+  "content_type": "{{videoContentType}}",
+  "size_bytes": {{videoSizeBytes}}
+}
+
+
+### 8. Assinar as URLs das partes — cada URL vale 1 hora
+# @name signedParts
+POST {{baseUrl}}/videos/{{publicId}}/upload/parts
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "part_numbers": [1]
+}
+
+
+### 9. Enviar a parte 1 direto ao storage (não passa pela API)
+# Sem Authorization: a própria URL já é assinada
+# Em formato cURL porque "< arquivo" do REST Client acrescenta uma quebra de linha ao binário
+curl -X PUT "{{signedParts.response.body.$.parts[0].url}}" --data-binary "@.tmp/sample.mp4"
+
+
+### 10. Listar as partes recebidas pelo storage — permite retomar um upload interrompido
+GET {{baseUrl}}/videos/{{publicId}}/upload/parts
+Authorization: Bearer {{accessToken}}
+
+
+### 11. Concluir upload — responde 202 e enfileira o processamento
+# O ETag de uma parte é o MD5 dela, com as aspas (o mesmo valor listado em 10)
+POST {{baseUrl}}/videos/{{publicId}}/upload/complete
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "parts": [
+    { "part_number": 1, "etag": "\"{{videoMd5}}\"" }
+  ]
+}
+
+
+###
+# ─────────────────────────────────────────────
+# VÍDEOS — CONSULTA E REPRODUÇÃO
+# ─────────────────────────────────────────────
+
+### 12. Detalhes do vídeo — repita até processing_status ser "ready" (ou "failed")
+# @name video
+GET {{baseUrl}}/videos/{{publicId}}
+Authorization: Bearer {{accessToken}}
+
+
+### 13. Abrir a thumbnail — exige 12 com o vídeo "ready"
+GET {{video.response.body.$.thumbnail_url}}
+
+
+### 14. URL de reprodução — vale 6 horas; responde 409 enquanto não estiver "ready"
+# @name playback
+GET {{baseUrl}}/videos/{{publicId}}/playback
+Authorization: Bearer {{accessToken}}
+
+
+### 15. Ler um trecho do vídeo (streaming) — responde 206
+# Para assistir, abra no navegador a URL recebida em 14
+GET {{playback.response.body.$.url}}
+Range: bytes=0-99
+
+
+### 16. URL de download — vale 1 hora; abra no navegador para baixar o arquivo
+GET {{baseUrl}}/videos/{{publicId}}/download
+Authorization: Bearer {{accessToken}}
+
+
+###
+# ─────────────────────────────────────────────
+# VÍDEOS — CANCELAMENTO
+# Usa um segundo rascunho: um upload já concluído não pode ser cancelado (409)
+# ─────────────────────────────────────────────
+
+### 17. Iniciar o upload que será cancelado
+# @name uploadToCancel
+POST {{baseUrl}}/videos
+Authorization: Bearer {{accessToken}}
+Content-Type: {{contentType}}
+
+{
+  "filename": "cancelado.mp4",
+  "content_type": "video/mp4",
+  "size_bytes": 1024
+}
+
+
+### 18. Cancelar upload — remove o rascunho e as partes já enviadas
+DELETE {{baseUrl}}/videos/{{cancelPublicId}}/upload
 Authorization: Bearer {{accessToken}}
 
 
@@ -99,7 +218,7 @@ Authorization: Bearer {{accessToken}}
 # RECUPERAÇÃO DE SENHA
 # ─────────────────────────────────────────────
 
-### 8. Solicitar redefinição de senha
+### 19. Solicitar redefinição de senha
 # Após a solicitação, consulte http://localhost:8025 para obter o token de reset
 POST {{baseUrl}}/auth/forgot-password
 Content-Type: {{contentType}}
@@ -109,8 +228,9 @@ Content-Type: {{contentType}}
 }
 
 
-### 9. Redefinir senha com token recebido
+### 20. Redefinir senha com token recebido
 # Cole o token do e-mail em @resetToken acima
+# Depois, troque @userPassword pela nova senha para voltar a fazer login
 POST {{baseUrl}}/auth/reset-password
 Content-Type: {{contentType}}
 
@@ -118,3 +238,13 @@ Content-Type: {{contentType}}
   "token": "{{resetToken}}",
   "new_password": "new-password123"
 }
+
+
+###
+# ─────────────────────────────────────────────
+# ENCERRAR SESSÃO
+# ─────────────────────────────────────────────
+
+### 21. Logout — revoga todos os refresh tokens do usuário
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{accessToken}}
