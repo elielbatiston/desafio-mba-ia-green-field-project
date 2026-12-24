@@ -1,6 +1,6 @@
 # task-docs-migrations-upload-parts — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 2/2 completed
 
 ### SI-1 — Completar o passo a passo de ambiente do CLAUDE.md do backend
@@ -14,3 +14,10 @@
 - **Status:** completed
 - **Tests:** no tests
 - **Observations:** none
+
+## Verificação final
+
+- **Testes:** 330/330 (52 suítes), com `db`, `mailpit`, `storage` e `video-worker` em execução
+- **E2E:** 75/75 (6 suítes)
+- **Type-check:** passou
+- **Lint:** passou, sem `--fix`
