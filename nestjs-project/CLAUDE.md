@@ -23,11 +23,18 @@ Only start the NestJS dev server (`npm run start:dev`) when the user **explicitl
 This project runs inside Docker. Always use the container for development:
 
 ```bash
+# Create the env file (first time only; Compose will not start without it)
+cp .env.example .env
+
 # Start containers
 docker compose up -d
 
 # Install dependencies (first time only)
 docker compose exec nestjs-api npm install
+
+# Create the database schema (required: synchronize is disabled).
+# Run it the first time and whenever there are new migrations
+docker compose exec nestjs-api npm run migration:run
 
 # Create the bucket and its CORS rules (once per new storage volume)
 docker compose exec nestjs-api npm run storage:setup
@@ -74,6 +81,7 @@ docker compose down
 npm run start:dev                        # Dev server with hot-reload
 npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
+npm run migration:run                    # Apply pending database migrations
 npm run storage:setup                    # Create the bucket and its CORS rules
 
 npm test                                 # Unit + integration tests (serial)
