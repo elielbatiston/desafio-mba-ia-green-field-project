@@ -1,7 +1,7 @@
 # task-nestjs-delivery-fixes — Progress
 
 **Status:** in_progress
-**SIs:** 1/4 completed
+**SIs:** 2/4 completed
 
 ### SI-1 — Executar `npm test` em série
 - **Status:** completed
@@ -9,9 +9,12 @@
 - **Observations:** none
 
 ### SI-2 — Iniciar o worker pelo Docker Compose
-- **Status:** pending
-- **Tests:** —
-- **Observations:** none
+- **Status:** completed
+- **Tests:** sem testes próprios; com o worker ligado, `npm test` 330/330 e `npm run test:e2e` 75/75
+- **Observations:**
+  - Desvio do plano: `start:worker:dev` em `package.json` ganhou `exec`. Sem ele, o `sh` do `npm run` morria com o SIGTERM sem repassá-lo, e o worker não recebia o sinal. O critério de parada do plano (menos de 40s, sem código 137) passava mesmo assim.
+  - Verificado: parada com saída 0, MP4 pequeno chegando a `ready` com metadados e thumbnail, e cópia limpa em projeto Compose isolado.
+  - Não verificado: parada durante um job ativo (só a entrega do SIGTERM, medida com uma sonda temporária).
 
 ### SI-3 — Documentar os vídeos em `nestjs-project/CLAUDE.md`
 - **Status:** pending

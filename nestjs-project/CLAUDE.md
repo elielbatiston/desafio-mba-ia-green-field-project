@@ -2,7 +2,7 @@
 
 ## Environment Startup Verification
 
-**Default behavior:** starting the environment means starting **only infrastructure services** (database, mail, storage, etc.) — **never** start the NestJS application server or the video worker process unless the user explicitly asks to run/serve the project (e.g., "rode o projeto", "suba o servidor", "run the app").
+**Default behavior:** starting the environment means starting **only infrastructure services** (database, mail, storage, etc.) — **never** start the NestJS application server unless the user explicitly asks to run/serve the project (e.g., "rode o projeto", "suba o servidor", "run the app"). The video worker is the exception: Compose starts it together with the environment, as soon as the dependencies are installed.
 
 After starting infrastructure, always confirm the containers are up before proceeding:
 
@@ -14,7 +14,7 @@ Then verify each infrastructure service is actually ready to accept connections 
 
 - **PostgreSQL:** `docker compose exec db pg_isready -U streamtube` — expect `accepting connections`
 - **Storage:** `docker compose exec storage wget -qO- http://127.0.0.1:8333/healthz` — expect exit code 0
-- **Video worker container:** `docker compose exec video-worker ffmpeg -version` — the container stays idle until the worker process is started
+- **Video worker:** `docker compose exec video-worker pgrep -af src/worker.ts` — expect the worker process. No output means it is still waiting for `npm install`; `docker compose logs video-worker` shows `Worker started` once it is up
 
 Only start the NestJS dev server (`npm run start:dev`) when the user **explicitly** asks to run the application — never as part of "start the environment".
 
@@ -34,10 +34,9 @@ docker compose exec nestjs-api npm run storage:setup
 
 # Run the dev server (watch mode)
 docker compose exec nestjs-api npm run start:dev
-
-# Run the video worker (watch mode), in its own container
-docker compose exec video-worker npm run start:worker:dev
 ```
+
+The video worker needs no command: the `video-worker` service runs `npm run start:worker:dev` (watch mode) by itself once `node_modules` is installed. **Do not run it by hand** — that starts a second worker consuming the same queues. Use `docker compose logs -f video-worker` to follow it and `docker compose restart video-worker` to restart it.
 
 The compiled worker runs with `npm run start:worker:prod`. The worker dev script uses `node --watch` with `ts-node`, not `nest start --watch`: both containers share `dist/`, and `deleteOutDir` would make one watcher erase the other's output. It does not type-check — `npx tsc --noEmit` does.
 

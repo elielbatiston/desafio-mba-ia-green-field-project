@@ -77,12 +77,9 @@ docker compose exec nestjs-api npm run storage:setup
 
 # Sobe o servidor de desenvolvimento em watch mode
 docker compose exec -d nestjs-api npm run start:dev
-
-# Sobe o video worker em watch mode
-docker compose exec -d video-worker npm run start:worker:dev
 ```
 
-> O container `video-worker` sobe parado. Sem o último comando, nenhum vídeo é processado: eles ficam com o status `processing`.
+> O video worker inicia sozinho, em watch mode, quando as dependências estão instaladas; não é preciso iniciá-lo à mão. `docker compose logs -f video-worker` mostra o que ele está fazendo.
 
 Serviços disponíveis:
 
