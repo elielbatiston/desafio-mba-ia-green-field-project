@@ -77,9 +77,9 @@ npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
 npm run storage:setup                    # Create the bucket and its CORS rules
 
-npm test                                 # Unit tests
-npm run test:watch                       # Unit tests in watch mode
-npm run test:cov                         # Coverage report
+npm test                                 # Unit + integration tests (serial)
+npm run test:watch                       # Unit + integration tests in watch mode (serial)
+npm run test:cov                         # Unit + integration tests with coverage (serial)
 npm run test:e2e                         # End-to-end tests (always with --runInBand)
 
 npx tsc --noEmit                         # Type-check (required before declaring a task done)
@@ -98,11 +98,11 @@ curl http://localhost:3000
 
 ### Test execution
 
-Integration and e2e suites share a single test database. They **must** be run with `--runInBand`:
+Integration and e2e suites share a single test database. They **must** run serially. The `test`, `test:watch`, `test:cov` and `test:e2e` scripts already pass `--runInBand`:
 
 ```bash
-docker compose exec nestjs-api npm test -- --runInBand
-docker compose exec nestjs-api npm run test:e2e   # already configured
+docker compose exec nestjs-api npm test
+docker compose exec nestjs-api npm run test:e2e
 ```
 
 Parallel execution causes FK violations, deadlocks, and cross-suite contamination because suites truncate or seed shared tables concurrently.
