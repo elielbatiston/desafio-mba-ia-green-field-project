@@ -1,6 +1,6 @@
 # task-nestjs-env-contract-docs — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 5/5 completed
 
 ### SI-1 — Corrigir o ambiente Docker do backend
