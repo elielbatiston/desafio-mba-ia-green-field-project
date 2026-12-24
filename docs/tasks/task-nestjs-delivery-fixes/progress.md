@@ -1,6 +1,6 @@
 # task-nestjs-delivery-fixes — Progress
 
-**Status:** in_progress
+**Status:** completed
 **SIs:** 4/4 completed
 
 ### SI-1 — Executar `npm test` em série

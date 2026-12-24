@@ -232,15 +232,15 @@ Ordem linear de implementação: SI-1 → SI-2 → SI-3 → SI-4.
 
 ## Deliverables
 
-- [ ] SI-1 — Executar `npm test` em série
-- [ ] SI-2 — Iniciar o worker pelo Docker Compose
-- [ ] SI-3 — Documentar os vídeos em `nestjs-project/CLAUDE.md`
-- [ ] SI-4 — Atualizar o `CLAUDE.md` da raiz e o diagrama de arquitetura
+- [x] SI-1 — Executar `npm test` em série
+- [x] SI-2 — Iniciar o worker pelo Docker Compose
+- [x] SI-3 — Documentar os vídeos em `nestjs-project/CLAUDE.md`
+- [x] SI-4 — Atualizar o `CLAUDE.md` da raiz e o diagrama de arquitetura
 
 **Full test suites** (a partir de `nestjs-project/`, com `db`, `mailpit`, `storage` e `video-worker` em execução):
 
-- [ ] Backend tests pass (`docker compose exec nestjs-api npm test`)
-- [ ] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
-- [ ] Type/compilation checks pass (`docker compose exec nestjs-api npx tsc --noEmit`)
-- [ ] Lint passes (`docker compose exec nestjs-api npm run lint`)
-- [ ] Project builds successfully (`docker compose exec nestjs-api npm run build`)
+- [x] Backend tests pass (`docker compose exec nestjs-api npm test`)
+- [x] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
+- [x] Type/compilation checks pass (`docker compose exec nestjs-api npx tsc --noEmit`)
+- [x] Lint passes (`docker compose exec nestjs-api npm run lint`)
+- [x] Project builds successfully (`docker compose exec nestjs-api npm run build`)
