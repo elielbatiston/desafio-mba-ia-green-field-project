@@ -93,4 +93,4 @@
 
 - **Testes:** 310/310 (52 suítes); E2E 70/70 (5 suítes), ambos com `--forceExit`
 - **Type-check e build:** passaram
-- **Lint:** falha aceita como pendência anterior à fase. 138 erros e 40 avisos em 9 arquivos de teste; a fase 03 não introduziu nenhum (rodado sem `--fix`). Corrigir em tarefa separada.
+- **Lint:** resolvido depois da fase, na task [`nestjs-tests-lint`](../../tasks/task-nestjs-tests-lint/progress.md) (per `nestjs-tests-lint/TD-01`). No encerramento da fase, a falha foi aceita como pendência anterior a ela: 138 erros e 40 avisos em 9 arquivos de teste; a fase 03 não introduziu nenhum (rodado sem `--fix`).
