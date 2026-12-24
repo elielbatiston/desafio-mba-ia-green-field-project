@@ -159,9 +159,9 @@ jest.mock('./users.service');
 - Use transactions that rollback after each test (if feasible)
 - Use schema-per-test-file isolation (complex but fully parallel)
 
-For the `npm test` command, consider adding `--runInBand` when running integration tests:
+The `test`, `test:watch`, `test:cov`, `test:integration` and `test:e2e` scripts in `package.json` already pass `--runInBand`, so no extra argument is needed:
 ```bash
-npx jest --testPathPattern integration --runInBand
+npm test
 ```
 
 ---

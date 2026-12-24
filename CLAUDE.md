@@ -28,6 +28,15 @@ See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 - **Message Queue** (pg-boss, in its own schema of the same PostgreSQL) → video processing and expired-upload cleanup jobs
 - **Email Service** (SMTP; Mailpit in development) → account confirmation and password recovery
 
+## Videos
+
+- **Upload:** the client sends the file straight to Object Storage through signed URLs; video files never pass through the API
+- **Status:** a video is created as a draft, and its processing goes `uploading → processing → ready | failed`
+- **Processing:** the video worker takes the job from the queue, extracts the metadata and generates the thumbnail
+- **Access:** only the owner of a video can reach it
+
+Details in [nestjs-project/CLAUDE.md → Videos](nestjs-project/CLAUDE.md#videos).
+
 ## Docker Networking
 
 This project runs entirely in Docker containers. When configuring connections between services (database, cache, queue, etc.), **always use the Docker Compose service name** as the host — never `localhost` or `127.0.0.1`.

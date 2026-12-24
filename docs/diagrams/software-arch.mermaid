@@ -9,8 +9,8 @@ C4Container
         Container(api, "API", "Nest.js", "Business rules and authentication")
         Container(worker, "Video Worker", "FFmpeg", "Processes videos in background")
         ContainerDb(db, "Database", "PostgreSQL", "Users, channels, videos, comments, likes")
-        ContainerDb(storage, "Object Storage", "S3 or MinIO", "Video files and thumbnails")
-        ContainerQueue(queue, "Message Queue", "TBD", "Enqueues video processing jobs")
+        ContainerDb(storage, "Object Storage", "SeaweedFS (S3 API)", "Video files and thumbnails")
+        ContainerQueue(queue, "Message Queue", "pg-boss (PostgreSQL)", "Enqueues video processing jobs")
     }
 
     System_Ext(email, "Email Service", "Account confirmation and password recovery")
@@ -18,10 +18,10 @@ C4Container
     Rel(anonUser, frontend, "Uses", "HTTPS")
     Rel(authUser, frontend, "Uses", "HTTPS")
     Rel(frontend, api, "Calls", "REST")
-    Rel(frontend, storage, "Streams", "HTTPS")
+    Rel(frontend, storage, "Sends/reads files", "Signed URLs")
 
     Rel(api, db, "Reads/Writes")
-    Rel(api, storage, "Uploads")
+    Rel(api, storage, "Signs URLs", "S3 API, multipart")
     Rel(api, queue, "Publishes job")
     Rel(api, email, "Sends email", "SMTP")
 
@@ -42,9 +42,9 @@ C4Container
     UpdateRelStyle(anonUser, frontend, $textColor="#B0BEC5", $lineColor="#B0BEC5")
     UpdateRelStyle(authUser, frontend, $textColor="#B0BEC5", $lineColor="#B0BEC5")
     UpdateRelStyle(frontend, api, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetY="-10")
-    UpdateRelStyle(frontend, storage, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetX="-60", $offsetY="10")
+    UpdateRelStyle(frontend, storage, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetX="-90", $offsetY="70")
     UpdateRelStyle(api, db, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetX="-40")
-    UpdateRelStyle(api, storage, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetY="10")
+    UpdateRelStyle(api, storage, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetX="-45", $offsetY="65")
     UpdateRelStyle(api, queue, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetX="40")
     UpdateRelStyle(api, email, $textColor="#B0BEC5", $lineColor="#B0BEC5")
     UpdateRelStyle(queue, worker, $textColor="#B0BEC5", $lineColor="#B0BEC5", $offsetX="40")
